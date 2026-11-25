@@ -1,0 +1,404 @@
+package com.example.gutbrainscanner;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The Gut Health Survey: one step per page, built from assets/survey.json.
+ * Opened with EXTRA_MODE = MODE_UPDATE it shows only the questions that can change
+ * (habits, diet, symptoms, medications), pre-filled with the saved answers.
+ */
+public class MainActivity extends AppCompatActivity {
+
+    public static final String EXTRA_MODE = "mode";
+    public static final String MODE_UPDATE = "update";
+    public static final String MODE_RETAKE = "retake";
+
+    private Survey survey;
+    private boolean updateMode;
+    private final List<Integer> visibleSteps = new ArrayList<>();
+    private int step = 0; // index into visibleSteps
+    private final Map<String, Object> answers = new HashMap<>();
+    // Raw text typed into the height boxes, so it survives Back/Next
+    private final Map<String, String> heightText = new HashMap<>();
+
+    private TextView stepLabel;
+    private TextView stepTitle;
+    private LinearLayout questionList;
+    private ScrollView scroll;
+    private Button backButton;
+    private Button nextButton;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        String mode = getIntent().getStringExtra(EXTRA_MODE);
+        // Already took the survey? Go straight to the home screen.
+        if (mode == null && GutStore.hasResult(this)) {
+            startActivity(new Intent(this, HomeActivity.class));
+            finish();
+            return;
+        }
+        updateMode = MODE_UPDATE.equals(mode);
+
+        try {
+            survey = Survey.load(this);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not load survey.json: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (updateMode) answers.putAll(GutStore.getAnswers(this, survey));
+        for (int i = 0; i < survey.steps().length(); i++) {
+            if (!updateMode || stepHasUpdatable(i)) visibleSteps.add(i);
+        }
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        root.addView(Ui.text(this, updateMode ? "Update my answers" : survey.root.optString("title"), 24, true));
+        stepLabel = Ui.text(this, "", 14, false);
+        root.addView(stepLabel);
+        stepTitle = Ui.text(this, "", 20, true);
+        stepTitle.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        root.addView(stepTitle);
+
+        scroll = new ScrollView(this);
+        questionList = new LinearLayout(this);
+        questionList.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(questionList);
+        root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        backButton = new Button(this);
+        backButton.setText("Back");
+        backButton.setOnClickListener(v -> {
+            if (step > 0) {
+                step--;
+                showStep();
+            }
+        });
+        nextButton = new Button(this);
+        nextButton.setOnClickListener(v -> onNext());
+        buttons.addView(backButton);
+        buttons.addView(nextButton);
+        root.addView(buttons);
+
+        Ui.padForSystemBars(root, 16);
+        setContentView(root);
+        showStep();
+    }
+
+    private boolean stepHasUpdatable(int stepIndex) {
+        JSONArray qs = survey.steps().optJSONObject(stepIndex).optJSONArray("questions");
+        for (int i = 0; i < qs.length(); i++) {
+            if (qs.optJSONObject(i).optBoolean("updatable")) return true;
+        }
+        return false;
+    }
+
+    private JSONObject currentStep() {
+        return survey.steps().optJSONObject(visibleSteps.get(step));
+    }
+
+    private JSONArray currentQuestions() {
+        return currentStep().optJSONArray("questions");
+    }
+
+    /** In update mode, permanent questions (birth, surgeries, location...) are hidden. */
+    private boolean isShown(JSONObject q) {
+        return !updateMode || q.optBoolean("updatable");
+    }
+
+    private void showStep() {
+        int total = visibleSteps.size();
+        stepLabel.setText("Step " + (step + 1) + " of " + total);
+        stepTitle.setText(currentStep().optString("title"));
+        backButton.setVisibility(step == 0 ? View.INVISIBLE : View.VISIBLE);
+        nextButton.setText(step == total - 1 ? (updateMode ? "Save changes" : "See my results") : "Next");
+
+        questionList.removeAllViews();
+        JSONArray questions = currentQuestions();
+        for (int i = 0; i < questions.length(); i++) {
+            JSONObject q = questions.optJSONObject(i);
+            if (isShown(q)) questionList.addView(buildQuestion(q));
+        }
+        scroll.scrollTo(0, 0);
+    }
+
+    // ---------------------------------------------------------------- question views
+
+    private View buildQuestion(JSONObject q) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+
+        String label = q.optString("text") + (q.optBoolean("required") ? " *" : "");
+        box.addView(Ui.text(this, label, 16, true));
+        if (q.has("hint")) {
+            box.addView(Ui.text(this, q.optString("hint"), 13, false));
+        }
+
+        switch (q.optString("type")) {
+            case "single":
+                box.addView(buildSingle(q));
+                break;
+            case "multi":
+                buildMulti(q, box);
+                break;
+            case "number":
+                box.addView(buildNumber(q));
+                break;
+            case "height":
+                box.addView(buildHeight(q));
+                break;
+            default:
+                box.addView(buildText(q));
+        }
+        return box;
+    }
+
+    private View buildSingle(JSONObject q) {
+        final String id = q.optString("id");
+        JSONArray options = q.optJSONArray("options");
+        RadioGroup group = new RadioGroup(this);
+        Object saved = answers.get(id);
+        for (int i = 0; i < options.length(); i++) {
+            final int index = i;
+            RadioButton rb = new RadioButton(this);
+            rb.setId(View.generateViewId());
+            rb.setText(options.optJSONObject(i).optString("label"));
+            group.addView(rb);
+            if (saved instanceof Integer && (Integer) saved == i) rb.setChecked(true);
+            rb.setOnCheckedChangeListener((button, isChecked) -> {
+                if (isChecked) answers.put(id, index);
+            });
+        }
+        return group;
+    }
+
+    private void buildMulti(JSONObject q, LinearLayout box) {
+        final String id = q.optString("id");
+        final JSONArray options = q.optJSONArray("options");
+        final List<CheckBox> boxes = new ArrayList<>();
+        Object saved = answers.get(id);
+        final Set<Integer> selected = saved instanceof Set ? castSet(saved) : new HashSet<>();
+
+        for (int i = 0; i < options.length(); i++) {
+            final int index = i;
+            final boolean exclusive = options.optJSONObject(i).optBoolean("exclusive");
+            CheckBox cb = new CheckBox(this);
+            cb.setText(options.optJSONObject(i).optString("label"));
+            cb.setChecked(selected.contains(i));
+            cb.setOnCheckedChangeListener((button, isChecked) -> {
+                if (isChecked) {
+                    selected.add(index);
+                    // "None" clears everything else; anything else clears "None"
+                    for (int j = 0; j < boxes.size(); j++) {
+                        boolean otherExclusive = options.optJSONObject(j).optBoolean("exclusive");
+                        if (j != index && (exclusive || otherExclusive) && boxes.get(j).isChecked()) {
+                            boxes.get(j).setChecked(false);
+                        }
+                    }
+                } else {
+                    selected.remove(index);
+                }
+                if (selected.isEmpty()) answers.remove(id);
+                else answers.put(id, selected);
+            });
+            boxes.add(cb);
+            box.addView(cb);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Set<Integer> castSet(Object o) {
+        return (Set<Integer>) o;
+    }
+
+    private View buildNumber(JSONObject q) {
+        final String id = q.optString("id");
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        EditText field = new EditText(this);
+        field.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        field.setMinWidth(Ui.dp(this, 100));
+        Object saved = answers.get(id);
+        if (saved instanceof Double) field.setText(formatNumber((Double) saved));
+        field.addTextChangedListener(new SimpleWatcher(s -> {
+            Double v = parse(s);
+            if (v == null) answers.remove(id);
+            else answers.put(id, v);
+        }));
+        row.addView(field);
+        if (q.has("unit")) row.addView(Ui.text(this, "  " + q.optString("unit"), 15, false));
+        return row;
+    }
+
+    private View buildText(JSONObject q) {
+        final String id = q.optString("id");
+        EditText field = new EditText(this);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        Object saved = answers.get(id);
+        if (saved instanceof String) field.setText((String) saved);
+        field.addTextChangedListener(new SimpleWatcher(s -> {
+            if (s.trim().isEmpty()) answers.remove(id);
+            else answers.put(id, s.trim());
+        }));
+        return field;
+    }
+
+    /** Height in ft + in, or cm. Saved as centimetres under the question id. */
+    private View buildHeight(JSONObject q) {
+        final String id = q.optString("id");
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        final EditText ft = heightField("ft");
+        final EditText in = heightField("in");
+        final EditText cm = heightField("cm");
+        Runnable update = () -> {
+            Double cmVal = parse(cm.getText().toString());
+            Double ftVal = parse(ft.getText().toString());
+            Double inVal = parse(in.getText().toString());
+            heightText.put("ft", ft.getText().toString());
+            heightText.put("in", in.getText().toString());
+            heightText.put("cm", cm.getText().toString());
+            if (cmVal != null) answers.put(id, cmVal);
+            else if (ftVal != null) answers.put(id, ftVal * 30.48 + (inVal == null ? 0 : inVal * 2.54));
+            else answers.remove(id);
+        };
+        for (EditText e : new EditText[]{ft, in, cm}) {
+            e.addTextChangedListener(new SimpleWatcher(s -> update.run()));
+        }
+        row.addView(ft);
+        row.addView(Ui.text(this, " ft  ", 15, false));
+        row.addView(in);
+        row.addView(Ui.text(this, " in    or  ", 15, false));
+        row.addView(cm);
+        row.addView(Ui.text(this, " cm", 15, false));
+        return row;
+    }
+
+    private EditText heightField(String key) {
+        EditText e = new EditText(this);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        e.setMinWidth(Ui.dp(this, 56));
+        String saved = heightText.get(key);
+        if (saved != null) e.setText(saved);
+        return e;
+    }
+
+    // ---------------------------------------------------------------- navigation
+
+    private void onNext() {
+        String missing = firstMissingRequired();
+        if (missing != null) {
+            Toast.makeText(this, "Please answer: " + missing, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (step < visibleSteps.size() - 1) {
+            step++;
+            showStep();
+        } else {
+            finishSurvey();
+        }
+    }
+
+    private String firstMissingRequired() {
+        JSONArray questions = currentQuestions();
+        for (int i = 0; i < questions.length(); i++) {
+            JSONObject q = questions.optJSONObject(i);
+            if (isShown(q) && q.optBoolean("required") && !answers.containsKey(q.optString("id"))) {
+                return q.optString("text");
+            }
+        }
+        return null;
+    }
+
+    private void finishSurvey() {
+        Survey.Result result = survey.score(answers);
+        try {
+            GutStore.saveSurvey(this, result, answers, updateMode);
+        } catch (JSONException e) {
+            Toast.makeText(this, "Could not save results", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent i = new Intent(this, ResultActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(i);
+        finish();
+    }
+
+    // ---------------------------------------------------------------- small utilities
+
+    private static Double parse(String s) {
+        try {
+            return s == null || s.trim().isEmpty() ? null : Double.parseDouble(s.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static String formatNumber(double d) {
+        return d == Math.floor(d) ? String.valueOf((long) d) : String.valueOf(d);
+    }
+
+    /** TextWatcher that only cares about the new text. */
+    private static class SimpleWatcher implements TextWatcher {
+        interface OnText {
+            void changed(String text);
+        }
+
+        private final OnText callback;
+
+        SimpleWatcher(OnText callback) {
+            this.callback = callback;
+        }
+
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+        }
+
+        @Override
+        public void afterTextChanged(Editable s) {
+            callback.changed(s.toString());
+        }
+    }
+}
