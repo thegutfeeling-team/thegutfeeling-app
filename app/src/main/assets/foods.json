@@ -1484,7 +1484,14 @@
     "diet coke",
     "coke zero",
     "pepsi zero",
-    "zero sugar soda"
+    "zero sugar soda",
+    "diet cola",
+    "diet pepsi",
+    "zero sugar cola",
+    "sugar free soda",
+    "diet sprite",
+    "sprite zero",
+    "diet root beer"
    ],
    "tags": [
     "sweetener",

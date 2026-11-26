@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("com.google.mlkit:image-labeling:17.0.9")
     implementation("com.google.mlkit:image-labeling-custom:17.0.3")
     implementation("com.google.mlkit:text-recognition:16.0.1")

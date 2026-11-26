@@ -15,16 +15,14 @@ public class SettingsActivity extends BaseActivity {
 
     /** Explains what Under-18 mode changes. Also used from Home. */
     static void showUnderageInfo(android.app.Activity a) {
-        new android.app.AlertDialog.Builder(a)
-                .setTitle("Under-18 mode")
-                .setMessage("Under-18 mode turns on when your birthday or survey age is under 18.\n\n"
+        Dialogs.message(a, "Under-18 mode",
+                "Under-18 mode turns on when your birthday or survey age is under 18.\n\n"
                         + "In this mode:\n"
                         + "  - Your data always stays on this phone and is never shared\n"
                         + "  - The survey doesn't ask about substance use\n"
                         + "  - Information about alcohol and smoking is written for teens\n\n"
-                        + "Everything else, like your score, food checks and the Gut-Brain tab, works the same.")
-                .setPositiveButton("Got it", null)
-                .show();
+                        + "Everything else, like your score, food checks and the Gut-Brain tab, works the same.",
+                "Got it", null, null, null);
     }
 
     private void showUnderageInfo() {
@@ -34,6 +32,7 @@ public class SettingsActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         setupPage("Settings", TAB_SETTINGS);
         Ui.title(page, "Settings", null);
 
@@ -105,6 +104,24 @@ public class SettingsActivity extends BaseActivity {
         TextView see = Ui.link(this, "See exactly what is sent", "chevron_right");
         see.setOnClickListener(v -> open(MyDataActivity.class));
         share.addView(see);
+        }
+
+        // ---- Language
+        page.addView(Ui.overline(this, "Language"));
+        LinearLayout langCard = Ui.addCard(page);
+        langCard.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        LinearLayout langRow = Ui.menuRow(this, "book", L.NAMES[L.index()], "Tap to change the app's language");
+        langRow.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        langRow.setOnClickListener(v -> Dialogs.choice(this, "Language", L.NAMES, L.index(), which -> {
+            L.set(this, L.CODES[which]);
+            recreate();
+        }));
+        langCard.addView(langRow);
+        if (!"en".equals(L.code())) {
+            TextView note = Ui.muted(this, "Some research details are still in English, and translations may "
+                    + "not be perfect. If something reads wrong, please tell us.", 13);
+            note.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 6));
+            langCard.addView(note);
         }
 
         // ---- Theme

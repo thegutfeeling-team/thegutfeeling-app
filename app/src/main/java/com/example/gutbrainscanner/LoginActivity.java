@@ -1,7 +1,6 @@
 package com.example.gutbrainscanner;
 
 import android.app.Activity;
-import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
@@ -46,6 +45,7 @@ public class LoginActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         if (Accounts.current(this) != null) {
             routeIntoApp(this);
             return;
@@ -146,25 +146,27 @@ public class LoginActivity extends BaseActivity {
             m = cur[1] - 1;
             d = cur[2];
         }
-        DatePickerDialog dlg = new DatePickerDialog(this, (view, year, month, day) -> {
-            birthday = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day);
+        Dialogs.date(this, "Your birthday", y, m, d, (year, month, day) -> {
             Calendar picked = Calendar.getInstance();
             picked.set(year, month, day);
-            birthdayValue.setText(new java.text.SimpleDateFormat("MMMM d, yyyy", Locale.US).format(picked.getTime()));
+            if (picked.getTimeInMillis() > System.currentTimeMillis()) {
+                Dialogs.toast(this, "Your birthday can't be in the future");
+                return;
+            }
+            birthday = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day);
+            birthdayValue.setText(L.date(picked.getTime()));
             birthdayValue.setTextColor(Ui.TEXT);
-        }, y, m, d);
-        dlg.getDatePicker().setMaxDate(System.currentTimeMillis());
-        dlg.show();
+        });
     }
 
     private void refresh(TextView title) {
-        title.setText(creating ? "Create your account" : "Welcome back");
-        subtitle.setText(creating ? "Your survey, scores and food log will be saved under your name."
-                : "Sign in to see your gut health data.");
+        title.setText(L.t(creating ? "Create your account" : "Welcome back"));
+        subtitle.setText(L.t(creating ? "Your survey, scores and food log will be saved under your name."
+                : "Sign in to see your gut health data."));
         createOnly.setVisibility(creating ? View.VISIBLE : View.GONE);
         confirmBox.setVisibility(creating ? View.VISIBLE : View.GONE);
-        submit.setText(creating ? "Create account" : "Sign in");
-        switchLink.setText(creating ? "I already have an account" : "Create a new account");
+        submit.setText(L.t(creating ? "Create account" : "Sign in"));
+        switchLink.setText(L.t(creating ? "I already have an account" : "Create a new account"));
         error.setVisibility(View.GONE);
     }
 
@@ -204,7 +206,7 @@ public class LoginActivity extends BaseActivity {
             err = Accounts.signIn(this, name, pass);
         }
         if (err != null) {
-            error.setText(err);
+            error.setText(L.t(err));
             error.setVisibility(View.VISIBLE);
             return;
         }

@@ -72,7 +72,7 @@ public final class Ui {
 
     public static TextView text(Context context, String value, int sizeSp, boolean strong) {
         TextView tv = new TextView(context);
-        tv.setText(value);
+        tv.setText(L.t(value));
         tv.setTextSize(sizeSp);
         tv.setTextColor(TEXT);
         tv.setLineSpacing(0, 1.2f);
@@ -95,7 +95,7 @@ public final class Ui {
 
     /** Small uppercase label above a group, e.g. "WHAT'S HELPING". */
     public static TextView overline(Context c, String value) {
-        TextView t = text(c, value.toUpperCase(java.util.Locale.US), 12, true);
+        TextView t = text(c, L.t(value).toUpperCase(java.util.Locale.getDefault()), 12, true);
         t.setTextColor(MUTED);
         t.setLetterSpacing(0.08f);
         t.setPadding(dp(c, 4), dp(c, 18), 0, dp(c, 6));
@@ -292,7 +292,7 @@ public final class Ui {
 
     private static Button baseButton(Context c, String label) {
         Button b = new Button(c);
-        b.setText(label);
+        b.setText(L.t(label));
         b.setAllCaps(false);
         b.setTextSize(15);
         b.setTypeface(MEDIUM);

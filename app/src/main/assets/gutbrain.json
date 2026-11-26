@@ -29,7 +29,9 @@
    "sources": [
     "dalile2019",
     "cryan2019"
-   ]
+   ],
+   "messenger": "Short-chain fatty acids",
+   "route": "Short-chain fatty acids pass into the bloodstream, and they can also signal through the vagus nerve, the main nerve linking the gut and brain."
   },
   "live_microbes": {
    "name": "Live microbes (fermented foods)",
@@ -42,7 +44,9 @@
    "sources": [
     "wastyk2021",
     "cryan2019"
-   ]
+   ],
+   "messenger": "Microbe signals",
+   "route": "Helpful microbes change which chemicals your gut bacteria make and help calm the immune system. Those signals travel through the vagus nerve and the blood."
   },
   "polyphenols": {
    "name": "Polyphenols",
@@ -54,7 +58,9 @@
    "short": "Gut bacteria turn them into compounds linked to brain health.",
    "sources": [
     "vauzour2024"
-   ]
+   ],
+   "messenger": "Plant compounds",
+   "route": "Gut bacteria break polyphenols into smaller compounds that can be absorbed into the blood."
   },
   "omega3": {
    "name": "Omega-3 fats",
@@ -66,7 +72,9 @@
    "short": "Linked to a more diverse gut microbiome.",
    "sources": [
     "menni2017"
-   ]
+   ],
+   "messenger": "Omega-3 fats",
+   "route": "Omega-3 fats are absorbed into the blood and built into the walls of cells, including brain cells."
   },
   "tryptophan": {
    "name": "Tryptophan → serotonin",
@@ -79,7 +87,9 @@
    "sources": [
     "yano2015",
     "cryan2019"
-   ]
+   ],
+   "messenger": "Tryptophan",
+   "route": "Tryptophan is absorbed into the blood. Gut bacteria also affect how much of it the gut turns into serotonin."
   },
   "coffee_caffeine": {
    "name": "Coffee & caffeine",
@@ -91,7 +101,9 @@
    "short": "Coffee drinkers have a distinct gut microbiome.",
    "sources": [
     "manghi2024"
-   ]
+   ],
+   "messenger": "Caffeine",
+   "route": "Caffeine is absorbed quickly into the blood and crosses into the brain, where it blocks a sleepiness signal called adenosine."
   },
   "added_sugar": {
    "name": "Added sugar",
@@ -104,7 +116,9 @@
    "sources": [
     "noble2021",
     "noble2017"
-   ]
+   ],
+   "messenger": "Blood sugar and inflammation",
+   "route": "Sugar is absorbed fast. A diet high in it shifts gut bacteria in ways linked to more inflammation signals in the blood."
   },
   "sweeteners": {
    "name": "Artificial sweeteners",
@@ -116,7 +130,9 @@
    "short": "Changed gut bacteria in a human trial.",
    "sources": [
     "suez2022"
-   ]
+   ],
+   "messenger": "Changed gut bacteria",
+   "route": "Some sweeteners change which bacteria live in the gut, which changes the chemical signals those bacteria release into the blood."
   },
   "upf_additives": {
    "name": "Ultra-processed food & emulsifiers",
@@ -129,7 +145,9 @@
    "sources": [
     "chassaing2022",
     "lane2024"
-   ]
+   ],
+   "messenger": "Inflammation signals",
+   "route": "In animal studies, some additives thin the gut's protective mucus, letting bacteria trigger inflammation signals that travel in the blood."
   },
   "sat_fat": {
    "name": "Saturated fat (Western diet)",
@@ -141,7 +159,9 @@
    "short": "High-fat, high-sugar diets linked to memory problems (animal studies).",
    "sources": [
     "noble2017"
-   ]
+   ],
+   "messenger": "Inflammation signals",
+   "route": "Diets high in saturated fat shift gut bacteria in ways linked to inflammation signals carried in the blood."
   },
   "alcohol": {
    "name": "Alcohol",
@@ -153,7 +173,9 @@
    "short": "Can cause leaky gut, linked to depression and craving.",
    "sources": [
     "leclercq2014"
-   ]
+   ],
+   "messenger": "Leaky gut and inflammation",
+   "route": "Alcohol can weaken the gut lining, letting bacterial products into the blood and triggering inflammation that can reach the brain."
   }
  },
  "compoundsFromTags": {
@@ -364,6 +386,46 @@
    "title": "The gut-brain axis in opioid use disorder",
    "citation": "Barkus A, et al. Life 14:1227 (2024). Vilnius University.",
    "url": "https://doi.org/10.3390/life14101227"
+  },
+  "chassaing2015": {
+   "title": "Dietary emulsifiers impact the mouse gut microbiota promoting colitis and metabolic syndrome",
+   "citation": "Chassaing B, Koren O, Goodrich JK, et al. Nature 519:92-96 (2015). Georgia State University. Mouse study.",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/25731162/"
+  },
+  "mccann2007": {
+   "title": "Food additives and hyperactive behaviour in 3-year-old and 8/9-year-old children in the community",
+   "citation": "McCann D, Barrett A, Cooper A, et al. The Lancet 370:1560-1567 (2007). University of Southampton. Randomised, double-blinded, placebo-controlled trial.",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/17825405/"
+  },
+  "iarc2015": {
+   "title": "Carcinogenicity of consumption of red and processed meat",
+   "citation": "Bouvard V, Loomis D, Guyton KZ, et al. (IARC Monographs Working Group). The Lancet Oncology 16:1599-1600 (2015).",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/26514947/"
+  },
+  "efsa2021": {
+   "title": "Safety assessment of titanium dioxide (E171) as a food additive",
+   "citation": "EFSA Panel on Food Additives and Flavourings. EFSA Journal 19(5):e06585 (2021). European Food Safety Authority.",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/33976718/"
+  },
+  "aap2011": {
+   "title": "Sports drinks and energy drinks for children and adolescents: are they appropriate?",
+   "citation": "Schneider MB, Benjamin HJ; AAP Committee on Nutrition and Council on Sports Medicine and Fitness. Pediatrics 127:1182-1189 (2011).",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/21624882/"
+  },
+  "fda_caffeine": {
+   "title": "Spilling the Beans: How Much Caffeine is Too Much?",
+   "citation": "U.S. Food and Drug Administration, Consumer Update. Cites 400 mg a day as an amount not generally linked to negative effects in most adults.",
+   "url": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much"
+  },
+  "drake2013": {
+   "title": "Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed",
+   "citation": "Drake C, Roehrs T, Shambroom J, Roth T. Journal of Clinical Sleep Medicine 9:1195-1200 (2013). Henry Ford Hospital / Wayne State University.",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/24235903/"
+  },
+  "off": {
+   "title": "Open Food Facts",
+   "citation": "Open Food Facts, a free, open database of food products from around the world, built by volunteers. Product data is used under the Open Database License.",
+   "url": "https://world.openfoodfacts.org/"
   }
  }
 }

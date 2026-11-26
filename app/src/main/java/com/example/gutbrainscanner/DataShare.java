@@ -1,7 +1,7 @@
 package com.example.gutbrainscanner;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
  * Optional, anonymous research sharing.
  *  - Off unless the user says yes in the popup (or later in Settings). Saying no changes nothing.
  *  - Never sends: name, password, exact age, height, country/region, substance-use answers or typed food text.
- *  - Sends to the team's Google Sheet (see GoogleSheet_Code.gs) at the URL in assets/config.json.
+ *  - Sends to the team's Google Sheet (see server/Code.gs) at the URL in assets/config.json.
  *    If no URL is set yet, nothing is sent.
  */
 public final class DataShare {
@@ -79,7 +79,6 @@ public final class DataShare {
             if (after != null) after.run();
             return;
         }
-        boolean minor = false;
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         int p = Ui.dp(a, 22);
@@ -100,45 +99,18 @@ public final class DataShare {
         note.setPadding(0, Ui.dp(a, 12), 0, 0);
         box.addView(note);
 
-        final CheckBox parent = new CheckBox(a);
-        if (minor) {
-            parent.setText("I'm under 18, and a parent or guardian said it's okay for me to share.");
-            parent.setTextColor(Ui.TEXT);
-            parent.setTextSize(14);
-            parent.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
-            parent.setPadding(Ui.dp(a, 4), Ui.dp(a, 8), 0, 0);
-            box.addView(parent);
-        }
-
-        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
-        scroll.addView(box);
-
-        final AlertDialog dialog = new AlertDialog.Builder(a)
-                .setTitle("Help our research?")
-                .setView(scroll)
-                .setCancelable(false)
-                .setPositiveButton("Share anonymously", (d, w) -> {
+        box.setPadding(0, 0, 0, 0);
+        Dialog d = Dialogs.custom(a, "Help our research?", box,
+                "Share anonymously", () -> {
                     GutStore.setValue(a, CONSENT, "yes");
                     sendNow(a);
                     if (after != null) after.run();
-                })
-                .setNegativeButton("No thanks", (d, w) -> {
+                },
+                "No thanks", () -> {
                     GutStore.setValue(a, CONSENT, "no");
                     if (after != null) after.run();
-                })
-                .create();
-        dialog.show();
-        Button share = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Ui.MUTED);
-        share.setTextColor(Ui.PRIMARY);
-        if (minor) {
-            share.setEnabled(false);
-            share.setAlpha(0.4f);
-            parent.setOnCheckedChangeListener((b, checked) -> {
-                share.setEnabled(checked);
-                share.setAlpha(checked ? 1f : 0.4f);
-            });
-        }
+                });
+        d.setCancelable(false);
     }
 
     private static boolean isMinor(Context c) {
@@ -213,7 +185,7 @@ public final class DataShare {
         Map<String, Object> answers = GutStore.getAnswers(c, survey);
         JSONObject p = new JSONObject();
         p.put("anonId", anonId(c));
-        p.put("appVersion", "5");
+        p.put("appVersion", "7");
         p.put("sentOn", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()));
         Object age = answers.get("age");
         p.put("ageGroup", age instanceof Double ? ageGroup((Double) age) : "unknown");

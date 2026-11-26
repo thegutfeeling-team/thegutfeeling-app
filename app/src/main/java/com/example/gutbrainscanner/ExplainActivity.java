@@ -63,6 +63,7 @@ public class ExplainActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         setupPage("Explain my gut health", TAB_MYGUT);
     }
 

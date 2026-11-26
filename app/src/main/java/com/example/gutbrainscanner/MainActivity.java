@@ -15,7 +15,6 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 
 import org.json.JSONArray;
@@ -58,6 +57,7 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
 
         String mode = getIntent().getStringExtra(EXTRA_MODE);
         // Already took the survey? Go straight to the home screen.
@@ -71,7 +71,7 @@ public class MainActivity extends BaseActivity {
         try {
             survey = Survey.load(this);
         } catch (Exception e) {
-            Toast.makeText(this, "Could not load survey.json: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Dialogs.toast(this, "Could not load survey.json: " + e.getMessage());
             return;
         }
 
@@ -157,12 +157,12 @@ public class MainActivity extends BaseActivity {
 
     private void showStep() {
         int total = visibleSteps.size();
-        stepLabel.setText("Step " + (step + 1) + " of " + total);
+        stepLabel.setText(L.t("Step " + (step + 1) + " of " + total));
         progress.removeAllViews();
         progress.addView(Ui.bar(this, step + 1, total, Ui.PRIMARY));
-        stepTitle.setText(currentStep().optString("title"));
-        backButton.setText(step == 0 ? "Cancel" : "Back");
-        nextButton.setText(step == total - 1 ? (updateMode ? "Save changes" : "See my results") : "Next");
+        stepTitle.setText(L.t(currentStep().optString("title")));
+        backButton.setText(L.t(step == 0 ? "Cancel" : "Back"));
+        nextButton.setText(L.t(step == total - 1 ? (updateMode ? "Save changes" : "See my results") : "Next"));
         refreshForward();
 
         questionList.removeAllViews();
@@ -243,7 +243,7 @@ public class MainActivity extends BaseActivity {
             final int index = i;
             RadioButton rb = new RadioButton(this);
             rb.setId(View.generateViewId());
-            rb.setText(options.optJSONObject(i).optString("label"));
+            rb.setText(L.t(options.optJSONObject(i).optString("label")));
             rb.setTextSize(15);
             rb.setTextColor(Ui.TEXT);
             rb.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
@@ -268,7 +268,7 @@ public class MainActivity extends BaseActivity {
             final int index = i;
             final boolean exclusive = options.optJSONObject(i).optBoolean("exclusive");
             CheckBox cb = new CheckBox(this);
-            cb.setText(options.optJSONObject(i).optString("label"));
+            cb.setText(L.t(options.optJSONObject(i).optString("label")));
             cb.setTextSize(15);
             cb.setTextColor(Ui.TEXT);
             cb.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
@@ -390,7 +390,7 @@ public class MainActivity extends BaseActivity {
     private void onNext() {
         String missing = firstMissingRequired();
         if (missing != null) {
-            Toast.makeText(this, "Please answer: " + missing, Toast.LENGTH_LONG).show();
+            Dialogs.toast(this, "Please answer: " + missing);
             return;
         }
         if (step < visibleSteps.size() - 1) {
@@ -418,7 +418,7 @@ public class MainActivity extends BaseActivity {
         try {
             GutStore.saveSurvey(this, result, answers, updateMode);
         } catch (JSONException e) {
-            Toast.makeText(this, "Could not save results", Toast.LENGTH_LONG).show();
+            Dialogs.toast(this, "Could not save results");
             return;
         }
         DataShare.sendNow(this); // only does something if the user agreed to share

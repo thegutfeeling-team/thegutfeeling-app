@@ -7,7 +7,6 @@ import android.net.Uri;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -16,6 +15,12 @@ import org.json.JSONObject;
 public final class GutBrainViews {
 
     private GutBrainViews() {
+    }
+
+    /** Evidence-level badge ("Strong evidence" etc.). Works even if gutbrain.json didn't load. */
+    public static TextView evidenceBadge(Activity a, GutBrain gb, String level) {
+        String label = gb != null ? gb.evidenceLabel(level) : level;
+        return Ui.badge(a, label, evidenceColor(level));
     }
 
     public static int evidenceColor(String level) {
@@ -67,7 +72,7 @@ public final class GutBrainViews {
         card.setOnClickListener(v -> {
             boolean open = details.getVisibility() == View.VISIBLE;
             details.setVisibility(open ? View.GONE : View.VISIBLE);
-            more.setText(open ? "Show the research" : "Show less");
+            more.setText(L.t(open ? "Show the research" : "Show less"));
             more.setCompoundDrawables(null, null, Icons.get(a, open ? "chevron_down" : "chevron_up", Ui.PRIMARY, 16), null);
         });
         return card;
@@ -94,7 +99,7 @@ public final class GutBrainViews {
         try {
             a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(a, "No browser found to open " + url, Toast.LENGTH_LONG).show();
+            Dialogs.toast(a, "No browser found to open " + url);
         }
     }
 

@@ -52,6 +52,11 @@ public class TermsActivity extends BaseActivity {
         setupPage("Terms and privacy");
         Ui.title(page, "Before you start", "Please read our Terms of Use and Privacy Policy. Last updated "
                 + all.optString("updated") + ".");
+        if (!"en".equals(L.code())) {
+            TextView en = Ui.muted(this, "These terms are shown in English, which is the official version.", 13);
+            en.setPadding(Ui.dp(this, 2), 0, 0, Ui.dp(this, 10));
+            page.addView(en);
+        }
         if (Underage.isOn(this)) {
             page.addView(Ui.hero(this, "Under-18 mode is on",
                     "Because you're under 18, please read these with a parent or guardian. In Under-18 mode, "
@@ -103,6 +108,7 @@ public class TermsActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         String which = getIntent().getStringExtra(EXTRA_DOC);
         if (which == null) which = TERMS;
         if (getIntent().getBooleanExtra(EXTRA_ACCEPT, false)) {
@@ -122,6 +128,11 @@ public class TermsActivity extends BaseActivity {
         setupPage(doc.optString("title"), Accounts.current(this) == null ? TAB_NONE : TAB_OTHER);
 
         Ui.title(page, doc.optString("title"), "Last updated " + all.optString("updated"));
+        if (!"en".equals(L.code())) {
+            TextView en = Ui.muted(this, "These terms are shown in English, which is the official version.", 13);
+            en.setPadding(Ui.dp(this, 2), 0, 0, Ui.dp(this, 10));
+            page.addView(en);
+        }
         LinearLayout intro = Ui.hero(this, "In short", doc.optString("intro"));
         page.addView(intro);
 

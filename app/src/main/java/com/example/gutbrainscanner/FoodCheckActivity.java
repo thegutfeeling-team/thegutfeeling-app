@@ -13,7 +13,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -21,6 +20,10 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
 
 import com.google.mlkit.common.model.LocalModel;
+import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
+import com.google.mlkit.vision.barcode.BarcodeScanning;
+import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.label.ImageLabel;
 import com.google.mlkit.vision.label.ImageLabeler;
@@ -52,6 +55,8 @@ public class FoodCheckActivity extends BaseActivity {
 
     /** Open this screen and go straight to the camera for a meal photo. */
     public static final String EXTRA_START_PHOTO = "start_photo";
+    /** Opens the screen and checks this food right away (used by Student Mode). */
+    public static final String EXTRA_CHECK_TEXT = "check_text";
     /** Optional: Google's AIY food classifier, to recognize ~2,000 dishes instead of ~25 food labels. */
     private static final String FOOD_MODEL = "food_model.tflite";
 
@@ -63,7 +68,9 @@ public class FoodCheckActivity extends BaseActivity {
     private LinearLayout reportBox;
     private TextView status;
     private Uri photoUri;
-    private boolean photoIsLabel; // true = nutrition label, false = the meal itself
+    private int photoMode; // MODE_MEAL, MODE_LABEL or MODE_BARCODE
+    private static final int MODE_MEAL = 0, MODE_LABEL = 1, MODE_BARCODE = 2;
+    private SmartSwap swaps;
     private FoodAnalyzer.Report lastReport;
     private String lastSource;
 
@@ -80,6 +87,7 @@ public class FoodCheckActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         setupPage("Check a food", TAB_FOOD);
 
         try {
@@ -88,6 +96,8 @@ public class FoodCheckActivity extends BaseActivity {
             page.addView(Ui.text(this, "Could not load foods.json: " + e.getMessage(), 16, false));
             return;
         }
+        analyzer.setAdditives(Additives.load(this));
+        swaps = SmartSwap.load(this);
         try {
             gutBrain = GutBrain.load(this);
         } catch (Exception ignored) {
@@ -101,10 +111,10 @@ public class FoodCheckActivity extends BaseActivity {
                 : "Take a photo of your plate. The app identifies the food so you can log it. "
                 + "Works best for fruit, vegetables, pizza, burgers, sushi, cake and coffee.");
         Button snap = Ui.primaryButton(this, "Take a photo");
-        snap.setOnClickListener(v -> openCamera(false));
+        snap.setOnClickListener(v -> openCamera(MODE_MEAL));
         Button pick = Ui.secondaryButton(this, "Choose photo");
         pick.setBackground(Ui.rounded(Ui.CARD, 12, this));
-        pick.setOnClickListener(v -> openGallery(false));
+        pick.setOnClickListener(v -> openGallery(MODE_MEAL));
         LinearLayout photoRow = Ui.row(this, snap, pick);
         photoRow.setPadding(0, Ui.dp(this, 10), 0, 0);
         hero.addView(photoRow);
@@ -115,7 +125,7 @@ public class FoodCheckActivity extends BaseActivity {
         typeCard.addView(Ui.heading(this, "keyboard", "Type it"));
         typeCard.addView(Ui.muted(this, "One food or a whole meal, like \"chicken, brown rice and broccoli\".", 14));
         nameField = new EditText(this);
-        nameField.setHint("e.g. greek yogurt with berries");
+        nameField.setHint(L.t("e.g. greek yogurt with berries"));
         nameField.setInputType(InputType.TYPE_CLASS_TEXT);
         nameField.setTextColor(Ui.TEXT);
         nameField.setHintTextColor(Ui.MUTED);
@@ -130,22 +140,33 @@ public class FoodCheckActivity extends BaseActivity {
         check.setOnClickListener(v -> {
             String name = nameField.getText().toString().trim();
             if (name.isEmpty()) {
-                Toast.makeText(this, "Type a food first", Toast.LENGTH_SHORT).show();
+                Dialogs.toast(this, "Type a food first");
                 return;
             }
             showReport(analyzer.analyzeName(name), "text", true);
         });
         typeCard.addView(check);
 
-        // ---- 3. Photo of the label
+        // ---- 3. Barcode (most accurate for packaged food)
+        LinearLayout barCard = Ui.addCard(page);
+        barCard.addView(Ui.heading(this, "search", "Scan a barcode"));
+        barCard.addView(Ui.muted(this, "The most accurate way to check packaged food. Looks up the real ingredients, "
+                + "processing level and additives in Open Food Facts, a free food database. Needs internet.", 14));
+        Button barCam = Ui.primaryButton(this, "Scan barcode");
+        barCam.setOnClickListener(v -> openCamera(MODE_BARCODE));
+        Button barType = Ui.secondaryButton(this, "Type the number");
+        barType.setOnClickListener(v -> typeBarcode());
+        barCard.addView(Ui.row(this, barCam, barType));
+
+        // ---- 4. Photo of the label
         LinearLayout labelCard = Ui.addCard(page);
         labelCard.addView(Ui.heading(this, "tag", "Scan a label"));
         labelCard.addView(Ui.muted(this, "Nutrition Facts or ingredients. Hold the phone flat in good light. "
                 + "Typing the product name above first gives better results.", 14));
         Button labelCam = Ui.primaryButton(this, "Take a photo");
-        labelCam.setOnClickListener(v -> openCamera(true));
+        labelCam.setOnClickListener(v -> openCamera(MODE_LABEL));
         Button labelGallery = Ui.secondaryButton(this, "Choose photo");
-        labelGallery.setOnClickListener(v -> openGallery(true));
+        labelGallery.setOnClickListener(v -> openGallery(MODE_LABEL));
         labelCard.addView(Ui.row(this, labelCam, labelGallery));
 
         status = Ui.muted(this, "", 15);
@@ -157,29 +178,34 @@ public class FoodCheckActivity extends BaseActivity {
         page.addView(reportBox);
 
         if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_START_PHOTO, false)) {
-            openCamera(false);
+            openCamera(MODE_MEAL);
+        }
+        String preset = getIntent().getStringExtra(EXTRA_CHECK_TEXT);
+        if (savedInstanceState == null && preset != null && !preset.isEmpty()) {
+            nameField.setText(preset);
+            showReport(analyzer.analyzeName(preset), "text", true);
         }
     }
 
     // ---------------------------------------------------------------- photos
 
-    private void openCamera(boolean label) {
-        photoIsLabel = label;
+    private void openCamera(int mode) {
+        photoMode = mode;
         try {
             File dir = new File(getCacheDir(), "photos");
             if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("no photo folder");
-            File file = new File(dir, label ? "label.jpg" : "meal.jpg");
+            File file = new File(dir, mode == MODE_LABEL ? "label.jpg" : mode == MODE_BARCODE ? "barcode.jpg" : "meal.jpg");
             photoUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
             takePhoto.launch(photoUri);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "No camera app found", Toast.LENGTH_LONG).show();
+            Dialogs.toast(this, "No camera app found");
         } catch (Exception e) {
-            Toast.makeText(this, "Could not open the camera: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Dialogs.toast(this, "Could not open the camera: " + e.getMessage());
         }
     }
 
-    private void openGallery(boolean label) {
-        photoIsLabel = label;
+    private void openGallery(int mode) {
+        photoMode = mode;
         pickPhoto.launch(new PickVisualMediaRequest.Builder()
                 .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
                 .build());
@@ -191,34 +217,106 @@ public class FoodCheckActivity extends BaseActivity {
         try {
             image = InputImage.fromFilePath(this, uri);
         } catch (Exception e) {
-            status.setText("Couldn't open the photo: " + e.getMessage());
+            status.setText(L.t("Couldn't open the photo:") + " " + e.getMessage());
             return;
         }
-        if (photoIsLabel) readLabel(image);
+        if (photoMode == MODE_LABEL) readLabel(image);
+        else if (photoMode == MODE_BARCODE) scanBarcode(image);
         else recognizeMeal(image, uri);
     }
 
     /** Reads the text on a Nutrition Facts / ingredients label. */
     private void readLabel(InputImage image) {
-        status.setText("Reading the label...");
+        status.setText(L.t("Reading the label..."));
         TextRecognizer recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         recognizer.process(image)
                 .addOnSuccessListener(text -> {
                     status.setText("");
                     String words = text.getText();
                     if (words.trim().isEmpty()) {
-                        status.setText("I couldn't find any text. Try again closer, with good light, and hold the phone flat.");
+                        status.setText(L.t("I couldn't find any text. Try again closer, with good light, and hold the phone flat."));
                         return;
                     }
                     FoodAnalyzer.Report r = analyzer.analyzeLabel(words, nameField.getText().toString());
                     if (!r.recognized) {
-                        status.setText("I read the photo but couldn't find Nutrition Facts or ingredients. "
-                                + "Try a clearer photo of the label.");
+                        status.setText(L.t("I read the photo but couldn't find Nutrition Facts or ingredients. "
+                                + "Try a clearer photo of the label."));
                         return;
                     }
                     showReport(r, "label", true);
                 })
-                .addOnFailureListener(e -> status.setText("Couldn't read the photo: " + e.getMessage()));
+                .addOnFailureListener(e -> status.setText(L.t("Couldn't read the photo:") + " " + e.getMessage()));
+    }
+
+    // ---------------------------------------------------------------- barcodes
+
+    private void scanBarcode(InputImage image) {
+        status.setText(L.t("Finding the barcode..."));
+        BarcodeScannerOptions options = new BarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
+                .build();
+        BarcodeScanning.getClient(options).process(image)
+                .addOnSuccessListener(codes -> {
+                    String value = null;
+                    for (Barcode b : codes) {
+                        if (b.getRawValue() != null && !b.getRawValue().isEmpty()) {
+                            value = b.getRawValue();
+                            break;
+                        }
+                    }
+                    if (value == null) {
+                        status.setText(L.t("No barcode found. Fill the photo with the barcode, hold steady, and try again. "
+                                + "You can also type the number under it."));
+                        return;
+                    }
+                    lookupBarcode(value);
+                })
+                .addOnFailureListener(e -> status.setText(L.t("Couldn't read the photo:") + " " + e.getMessage()));
+    }
+
+    private void typeBarcode() {
+        final EditText field = new EditText(this);
+        field.setInputType(InputType.TYPE_CLASS_NUMBER);
+        field.setHint(L.t("Numbers under the barcode"));
+        field.setTextColor(Ui.TEXT);
+        field.setHintTextColor(Ui.MUTED);
+        field.setBackground(Ui.rounded(Ui.BG, 12, this));
+        int p = Ui.dp(this, 12);
+        field.setPadding(p, p, p, p);
+        Dialogs.custom(this, L.t("Type the barcode"), field, L.t("Look it up"), () -> {
+            String code = field.getText().toString().trim();
+            if (code.length() < 6) {
+                Dialogs.toast(this, "That number looks too short");
+                return;
+            }
+            lookupBarcode(code);
+        }, L.t("Cancel"), null);
+    }
+
+    private void lookupBarcode(String code) {
+        reportBox.removeAllViews();
+        status.setText(L.t("Looking up the product..."));
+        new Thread(() -> {
+            JSONObject product = null;
+            String problem = null;
+            try {
+                product = OpenFoodFacts.lookup(code);
+            } catch (Exception e) {
+                problem = e.getMessage();
+            }
+            final JSONObject found = product;
+            final String err = problem;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (err != null) {
+                    status.setText(L.t("Couldn't reach Open Food Facts. Check your internet connection and try again."));
+                } else if (found == null) {
+                    status.setText(L.f("Barcode {0} isn't in Open Food Facts yet. Try scanning the label instead.", code));
+                } else {
+                    showReport(analyzer.analyzeProduct(found, code), "barcode", true);
+                }
+            });
+        }).start();
     }
 
     private boolean hasFoodModel() {
@@ -231,7 +329,7 @@ public class FoodCheckActivity extends BaseActivity {
 
     /** Identifies the food in a photo of the meal, then lets the user confirm what's on the plate. */
     private void recognizeMeal(InputImage image, Uri uri) {
-        status.setText("Looking at your meal...");
+        status.setText(L.t("Looking at your meal..."));
         ImageLabeler labeler;
         if (hasFoodModel()) {
             LocalModel model = new LocalModel.Builder().setAssetFilePath(FOOD_MODEL).build();
@@ -246,7 +344,7 @@ public class FoodCheckActivity extends BaseActivity {
         }
         labeler.process(image)
                 .addOnSuccessListener(labels -> showMealGuesses(labels, uri))
-                .addOnFailureListener(e -> status.setText("Couldn't look at the photo: " + e.getMessage()));
+                .addOnFailureListener(e -> status.setText(L.t("Couldn't look at the photo:") + " " + e.getMessage()));
     }
 
     private void showMealGuesses(List<ImageLabel> labels, Uri uri) {
@@ -305,7 +403,7 @@ public class FoodCheckActivity extends BaseActivity {
         updateCheckButton(checkMeal, picked);
         checkMeal.setOnClickListener(v -> {
             if (picked.isEmpty()) {
-                Toast.makeText(this, "Tap at least one food", Toast.LENGTH_SHORT).show();
+                Dialogs.toast(this, "Tap at least one food");
                 return;
             }
             String meal = String.join(", ", picked);
@@ -320,7 +418,7 @@ public class FoodCheckActivity extends BaseActivity {
     }
 
     private void updateCheckButton(Button b, Set<String> picked) {
-        b.setText(picked.size() <= 1 ? "Check this meal" : "Check meal (" + picked.size() + " foods)");
+        b.setText(L.t(picked.size() <= 1 ? "Check this meal" : "Check meal (" + picked.size() + " foods)"));
     }
 
     /** Loads a smaller copy of the photo so it doesn't use too much memory. */
@@ -365,6 +463,7 @@ public class FoodCheckActivity extends BaseActivity {
             return;
         }
         if (!r.matchedFoods.isEmpty()) card.addView(Ui.muted(this, "Found: " + String.join(", ", r.matchedFoods), 14));
+        if (!r.brand.isEmpty()) card.addView(Ui.muted(this, r.brand, 14));
         for (String fact : r.labelFacts) card.addView(Ui.bullet(this, "dot", Ui.MUTED, fact));
 
         addList(card, "Good for your gut", r.good, "check", Ui.GOOD);
@@ -392,15 +491,30 @@ public class FoodCheckActivity extends BaseActivity {
         log.setOnClickListener(v -> {
             try {
                 GutStore.addFood(this, FoodAnalyzer.toLogEntry(lastReport, lastSource, System.currentTimeMillis()));
-                Toast.makeText(this, "Logged!", Toast.LENGTH_SHORT).show();
+                Dialogs.toast(this, "Logged!");
                 log.setEnabled(false);
                 log.setAlpha(0.5f);
-                log.setText("Added to your log");
+                log.setText(L.t("Added to your log"));
             } catch (Exception e) {
-                Toast.makeText(this, "Could not save", Toast.LENGTH_SHORT).show();
+                Dialogs.toast(this, "Could not save");
             }
         });
         card.addView(log);
+        if (!r.dataSource.isEmpty()) {
+            TextView src = Ui.muted(this, L.t("Product data:") + " " + r.dataSource
+                    + (r.barcode.isEmpty() ? "" : " · " + r.barcode), 12);
+            src.setPadding(0, Ui.dp(this, 8), 0, 0);
+            card.addView(src);
+        }
+
+        // ---- Additive Decoder
+        if (!r.additives.isEmpty()) addAdditiveCard(r);
+
+        // ---- Smart Swap
+        if (swaps != null) {
+            List<SmartSwap.Swap> list = swaps.suggest(r, analyzer);
+            if (!list.isEmpty()) addSwapCard(list);
+        }
 
         // ---- Gut-brain connection for this food
         if (gutBrain != null) {
@@ -417,6 +531,13 @@ public class FoodCheckActivity extends BaseActivity {
                     s.setPadding(Ui.dp(this, 28), 0, 0, Ui.dp(this, 6));
                     gb.addView(s);
                 }
+                Button watch = Ui.primaryButton(this, "Watch how it reaches your brain");
+                final ArrayList<String> compoundIds = new ArrayList<>(ids);
+                final String foodName = r.name;
+                watch.setOnClickListener(v -> open(new Intent(this, PathwayActivity.class)
+                        .putStringArrayListExtra(PathwayActivity.EXTRA_COMPOUNDS, compoundIds)
+                        .putExtra(PathwayActivity.EXTRA_FOOD, foodName)));
+                gb.addView(watch);
                 Button more = Ui.secondaryButton(this, "See the research");
                 final String meal = String.join(", ", r.matchedFoods);
                 more.setOnClickListener(v -> open(new Intent(this, GutBrainActivity.class)
@@ -425,6 +546,71 @@ public class FoodCheckActivity extends BaseActivity {
             }
         }
         scroll.post(() -> scroll.smoothScrollTo(0, reportBox.getTop()));
+    }
+
+    private void addAdditiveCard(FoodAnalyzer.Report r) {
+        Additives decoder = Additives.load(this);
+        LinearLayout card = Ui.addCard(reportBox);
+        card.addView(Ui.heading(this, "flask", "Additive Decoder"));
+        card.addView(Ui.muted(this, "Specific additives in this food, and what research says about them.", 14));
+        for (JSONObject a : r.additives) {
+            card.addView(Ui.divider(this));
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            top.addView(Ui.text(this, a.optString("name"), 16, true),
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            String level = a.optString("level");
+            top.addView(Ui.pill(this, decoder == null ? level : decoder.levelLabel(level), Additives.levelColor(level)));
+            card.addView(top);
+            card.addView(Ui.muted(this, a.optString("what"), 13));
+            TextView finding = Ui.text(this, a.optString("finding"), 14, false);
+            finding.setPadding(0, Ui.dp(this, 6), 0, 0);
+            card.addView(finding);
+            card.addView(GutBrainViews.evidenceBadge(this, gutBrain, a.optString("evidence")));
+            org.json.JSONArray src = a.optJSONArray("sources");
+            for (int i = 0; src != null && i < src.length(); i++) {
+                JSONObject s = gutBrain == null ? null : gutBrain.source(src.optString(i));
+                if (s == null) continue;
+                TextView link = Ui.link(this, s.optString("title"), "external");
+                final String url = s.optString("url");
+                link.setOnClickListener(v -> GutBrainViews.openLink(this, url));
+                card.addView(link);
+            }
+        }
+    }
+
+    private void addSwapCard(List<SmartSwap.Swap> list) {
+        LinearLayout card = Ui.addCard(reportBox);
+        card.addView(Ui.heading(this, "refresh", "Smart Swap"));
+        for (int i = 0; i < list.size(); i++) {
+            SmartSwap.Swap w = list.get(i);
+            if (i > 0) card.addView(Ui.divider(this));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView from = Ui.muted(this, w.from, 14);
+            row.addView(from);
+            android.widget.ImageView arrow = Ui.icon(this, "arrow_right", 16, Ui.MUTED);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(Ui.dp(this, 16), Ui.dp(this, 16));
+            ap.setMargins(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            row.addView(arrow, ap);
+            row.addView(Ui.text(this, w.to, 15, true), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            card.addView(row);
+            TextView why = Ui.text(this, w.why, 14, false);
+            why.setPadding(0, Ui.dp(this, 4), 0, 0);
+            card.addView(why);
+            if (w.checked != null && w.checked.recognized) {
+                card.addView(Ui.pill(this, w.checked.verdict(), Ui.levelColor(w.checked.level())));
+            }
+            final String check = w.check;
+            TextView tryIt = Ui.link(this, "Check the swap", "chevron_right");
+            tryIt.setOnClickListener(v -> {
+                nameField.setText(check);
+                showReport(analyzer.analyzeName(check), "text", true);
+            });
+            card.addView(tryIt);
+        }
     }
 
     private void addList(LinearLayout card, String heading, List<String> lines, String icon, int color) {

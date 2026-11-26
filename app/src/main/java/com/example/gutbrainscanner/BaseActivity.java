@@ -39,25 +39,41 @@ public abstract class BaseActivity extends AppCompatActivity {
     private ImageView forwardButton;
     private TextView titleView;
     private int themeVersionAtCreate;
+    private int langVersionAtCreate;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // The app draws its own light/dark themes, so the phone's dark mode never switches in
+        // Android's default (black and purple) look.
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO);
         Ui.apply(Themes.current(this));
+        L.init(this);
         themeVersionAtCreate = Themes.version;
+        langVersionAtCreate = L.version;
         super.onCreate(savedInstanceState);
+        // First launch: pick a language before anything else
+        if (!(this instanceof LanguageActivity) && !L.chosen(this)) {
+            Intent pick = new Intent(this, LanguageActivity.class);
+            pick.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(pick);
+            finish();
+        } else
         // Every screen needs a signed-in account (except the sign-in screen itself)
-        if (!(this instanceof LoginActivity) && !(this instanceof TermsActivity) && Accounts.current(this) == null) {
+        if (!(this instanceof LoginActivity) && !(this instanceof TermsActivity) && !(this instanceof LanguageActivity)
+                && Accounts.current(this) == null) {
             Intent login = new Intent(this, LoginActivity.class);
             login.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(login);
             finish();
-        } else if (!(this instanceof LoginActivity) && !(this instanceof TermsActivity) && !TermsActivity.hasAccepted(this)) {
+        } else if (!(this instanceof LoginActivity) && !(this instanceof TermsActivity) && !(this instanceof LanguageActivity)
+                && !TermsActivity.hasAccepted(this)) {
             // Signed in but hasn't agreed to the (current) terms yet
             Intent terms = new Intent(this, TermsActivity.class).putExtra(TermsActivity.EXTRA_ACCEPT, true);
             terms.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(terms);
             finish();
         }
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Ui.BG));
         getWindow().getDecorView().setBackgroundColor(Ui.BG);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(!Ui.DARK);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(!Ui.DARK);
@@ -116,7 +132,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     }
 
     protected void setBarTitle(String title) {
-        if (titleView != null) titleView.setText(title);
+        if (titleView != null) titleView.setText(L.t(title));
     }
 
     private ImageView navButton(String icon) {
@@ -194,7 +210,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         // The theme changed while this screen was in the background: redraw it
-        if (themeVersionAtCreate != Themes.version) {
+        if (themeVersionAtCreate != Themes.version || langVersionAtCreate != L.version) {
             recreate();
             return;
         }

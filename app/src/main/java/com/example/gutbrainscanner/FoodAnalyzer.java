@@ -33,6 +33,11 @@ public class FoodAnalyzer {
         public Set<String> digm = new LinkedHashSet<>();   // DI-GM components (Kase et al. 2024)
         public Set<String> compounds = new LinkedHashSet<>(); // gut-brain compounds named on specific foods (omega-3...)
         public boolean recognized;
+        public List<JSONObject> additives = new ArrayList<>(); // Additive Decoder matches
+        public int nova;               // processing level from Open Food Facts (1-4), 0 = unknown
+        public String brand = "";
+        public String dataSource = ""; // e.g. "Open Food Facts"
+        public String barcode = "";
 
         public String verdict() {
             if (!recognized) return "Not sure about this one";
@@ -50,6 +55,12 @@ public class FoodAnalyzer {
 
     private final JSONObject data;
     private final JSONObject tagInfo;
+    private Additives additives;
+
+    /** Turns on the Additive Decoder for labels and barcodes. */
+    public void setAdditives(Additives a) {
+        this.additives = a;
+    }
 
     public FoodAnalyzer(JSONObject data) {
         this.data = data;
@@ -191,9 +202,97 @@ public class FoodAnalyzer {
             r.good.add("A good source of fiber (" + fmt(fiber) + " g).");
             r.score += 1;
         }
-        r.recognized = facts > 0 || !r.tags.isEmpty();
+        if (this.additives != null) {
+            r.additives.addAll(this.additives.find(ingredients, null));
+            if (!r.additives.isEmpty()) r.recognized = true;
+        }
+        r.recognized = r.recognized || facts > 0 || !r.tags.isEmpty();
         finish(r);
+        applyAdditiveScore(r);
         return r;
+    }
+
+    // ------------------------------------------------------------------ barcodes (Open Food Facts)
+
+    /** Builds a report from an Open Food Facts product (looked up by barcode). */
+    public Report analyzeProduct(JSONObject p, String barcode) {
+        String name = p.optString("product_name", "").trim();
+        if (name.isEmpty()) name = p.optString("generic_name", "").trim();
+        if (name.isEmpty()) name = "Scanned product";
+        String ingredients = p.optString("ingredients_text_en", "");
+        if (ingredients.trim().isEmpty()) ingredients = p.optString("ingredients_text", "");
+        JSONObject n = p.optJSONObject("nutriments");
+        if (n == null) n = new JSONObject();
+
+        // Prefer per-serving numbers (what the thresholds are for); fall back on per 100 g
+        boolean perServing = n.has("fiber_serving") || n.has("sugars_serving") || n.has("saturated-fat_serving");
+        String suffix = perServing ? "_serving" : "_100g";
+        StringBuilder label = new StringBuilder();
+        double fiber = n.optDouble("fiber" + suffix, Double.NaN);
+        double added = n.optDouble("added-sugars" + suffix, Double.NaN);
+        double sugars = n.optDouble("sugars" + suffix, Double.NaN);
+        double sat = n.optDouble("saturated-fat" + suffix, Double.NaN);
+        double sodium = n.optDouble("sodium" + suffix, Double.NaN);
+        if (!Double.isNaN(fiber)) label.append("dietary fiber ").append(fmt(fiber)).append("g\n");
+        if (!Double.isNaN(added)) label.append("added sugars ").append(fmt(added)).append("g\n");
+        if (!Double.isNaN(sugars)) label.append("total sugars ").append(fmt(sugars)).append("g\n");
+        if (!Double.isNaN(sat)) label.append("saturated fat ").append(fmt(sat)).append("g\n");
+        if (!Double.isNaN(sodium)) label.append("sodium ").append(Math.round(sodium * 1000)).append("mg\n");
+        label.append("ingredients: ").append(ingredients.toLowerCase(Locale.US));
+
+        Report r = analyzeLabel(label.toString(), name);
+        r.name = name;
+        r.brand = p.optString("brands", "");
+        r.barcode = barcode == null ? "" : barcode;
+        r.dataSource = "Open Food Facts";
+        if (!perServing && (!Double.isNaN(fiber) || !Double.isNaN(sugars))) {
+            r.labelFacts.add("Numbers are per 100 g (no serving size listed)");
+        }
+        // Additives from the product's own additive codes too
+        if (additives != null) {
+            int before = concernCount(r);
+            for (JSONObject a : additives.find(ingredients, p.optJSONArray("additives_tags"))) {
+                if (!r.additives.contains(a)) r.additives.add(a);
+            }
+            int after = concernCount(r);
+            r.score -= Math.max(0, Math.min(2, after) - Math.min(2, before));
+        }
+        r.nova = p.optInt("nova_group", 0);
+        if (r.nova == 4) {
+            r.labelFacts.add("Ultra-processed food (NOVA group 4)");
+            addTag(r, "processed");
+        } else if (r.nova == 1) {
+            r.labelFacts.add("Unprocessed or minimally processed (NOVA group 1)");
+        } else if (r.nova > 0) {
+            r.labelFacts.add("Processing level: NOVA group " + r.nova + " of 4");
+        }
+        r.recognized = true;
+        return r;
+    }
+
+    private static int concernCount(Report r) {
+        int n = 0;
+        for (JSONObject a : r.additives) if ("concern".equals(a.optString("level"))) n++;
+        return n;
+    }
+
+    /** Additives research says to limit lower the score a little (at most 2 points). */
+    private void applyAdditiveScore(Report r) {
+        int minus = 0;
+        for (JSONObject a : r.additives) if ("concern".equals(a.optString("level"))) minus++;
+        r.score -= Math.min(2, minus);
+    }
+
+    /** Adds one tag after the report was built, with its points and explanation. */
+    private void addTag(Report r, String tag) {
+        if (!r.tags.add(tag)) return;
+        JSONObject info = tagInfo.optJSONObject(tag);
+        if (info == null) return;
+        r.score += info.optInt("points");
+        if (info.optBoolean("good")) r.good.add(info.optString("reason"));
+        else r.bad.add(info.optString("reason"));
+        JSONObject fromTags = data.optJSONObject("digmFromTags");
+        if (fromTags != null && fromTags.has(tag)) r.digm.add(fromTags.optString(tag));
     }
 
     // ------------------------------------------------------------------ shared

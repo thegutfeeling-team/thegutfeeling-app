@@ -32,6 +32,14 @@ public class GutBrain {
         return data.optJSONObject("compounds").optJSONObject(id);
     }
 
+    /** Every compound id, in the order they're listed. */
+    public List<String> compoundIds() {
+        List<String> out = new java.util.ArrayList<>();
+        JSONObject c = data.optJSONObject("compounds");
+        if (c != null) out.addAll(GutStore.keys(c));
+        return out;
+    }
+
     public JSONObject source(String id) {
         return data.optJSONObject("sources").optJSONObject(id);
     }

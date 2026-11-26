@@ -113,6 +113,13 @@
         <activity android:name=".SettingsActivity" />
         <activity android:name=".MyDataActivity" />
         <activity android:name=".TermsActivity" />
+        <!-- Added in v7 -->
+        <activity android:name=".LanguageActivity" />
+        <activity android:name=".PathwayActivity" />
+        <activity android:name=".CaffeineActivity" />
+        <activity android:name=".StudentActivity" />
+        <activity android:name=".ReportActivity" />
+        <activity android:name=".ResearchActivity" />
 
         <!-- Lets the camera app hand photos back to us -->
         <provider

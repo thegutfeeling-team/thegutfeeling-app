@@ -19,6 +19,7 @@ public class ResultActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         setupPage("My gut health score", TAB_OTHER);
 
         Survey survey;

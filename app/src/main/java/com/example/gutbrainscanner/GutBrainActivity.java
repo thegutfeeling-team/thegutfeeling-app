@@ -7,7 +7,6 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -32,6 +31,7 @@ public class GutBrainActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         setupPage("Gut-Brain", TAB_BRAIN);
 
         try {
@@ -43,6 +43,17 @@ public class GutBrainActivity extends BaseActivity {
         }
 
         Ui.title(page, "Gut-Brain", "How what you eat and do reaches your brain, with the research behind it.");
+        LinearLayout quick = Ui.addCard(page);
+        quick.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        LinearLayout watch = Ui.menuRow(this, "pulse", "Watch food reach your brain", "An animated walk through each step");
+        watch.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        watch.setOnClickListener(v -> open(PathwayActivity.class));
+        quick.addView(watch);
+        quick.addView(Ui.divider(this));
+        LinearLayout lib = Ui.menuRow(this, "flask", "Research library", "New studies, checked by our team");
+        lib.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        lib.setOnClickListener(v -> open(ResearchActivity.class));
+        quick.addView(lib);
 
         // ---- What is the gut-brain axis?
         LinearLayout intro = Ui.addCard(page);
@@ -55,7 +66,7 @@ public class GutBrainActivity extends BaseActivity {
         analyzerCard.addView(Ui.heading(this, "plate", "Analyze a meal"));
         analyzerCard.addView(Ui.muted(this, "List the ingredients, like \"salmon, spinach, brown rice, olive oil\".", 14));
         mealField = new EditText(this);
-        mealField.setHint("Ingredients in your meal");
+        mealField.setHint(L.t("Ingredients in your meal"));
         mealField.setInputType(InputType.TYPE_CLASS_TEXT);
         mealField.setTextColor(Ui.TEXT);
         mealField.setHintTextColor(Ui.MUTED);
@@ -109,7 +120,7 @@ public class GutBrainActivity extends BaseActivity {
 
     private void analyze(String meal) {
         if (meal.trim().isEmpty()) {
-            Toast.makeText(this, "Type your ingredients first", Toast.LENGTH_SHORT).show();
+            Dialogs.toast(this, "Type your ingredients first");
             return;
         }
         resultBox.removeAllViews();
@@ -136,12 +147,12 @@ public class GutBrainActivity extends BaseActivity {
         log.setOnClickListener(btn -> {
             try {
                 GutStore.addFood(this, FoodAnalyzer.toLogEntry(r, "gut-brain", System.currentTimeMillis()));
-                Toast.makeText(this, "Logged!", Toast.LENGTH_SHORT).show();
+                Dialogs.toast(this, "Logged!");
                 log.setEnabled(false);
                 log.setAlpha(0.5f);
-                log.setText("Added to your log");
+                log.setText(L.t("Added to your log"));
             } catch (Exception e) {
-                Toast.makeText(this, "Could not save", Toast.LENGTH_SHORT).show();
+                Dialogs.toast(this, "Could not save");
             }
         });
         head.addView(log);

@@ -6,7 +6,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -17,6 +16,7 @@ public class SourcesActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         setupPage("Sources", TAB_OTHER);
 
         JSONObject data;
@@ -28,6 +28,12 @@ public class SourcesActivity extends BaseActivity {
         }
 
         Ui.title(page, "Where our data comes from", data.optString("intro"));
+        LinearLayout feed = Ui.addCard(page);
+        feed.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        LinearLayout feedRow = Ui.menuRow(this, "flask", "Research library", "New studies found daily, checked by our team");
+        feedRow.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        feedRow.setOnClickListener(v -> open(ResearchActivity.class));
+        feed.addView(feedRow);
 
         JSONArray groups = data.optJSONArray("groups");
         for (int g = 0; g < groups.length(); g++) {
@@ -82,7 +88,7 @@ public class SourcesActivity extends BaseActivity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "No browser found to open " + url, Toast.LENGTH_LONG).show();
+            Dialogs.toast(this, "No browser found to open " + url);
         }
     }
 }

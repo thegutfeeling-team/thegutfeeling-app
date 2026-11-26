@@ -22,6 +22,7 @@ public class HomeActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         setupPage("GutBrainScanner", TAB_HOME);
 
         Ui.title(page, greeting(), new SimpleDateFormat("EEEE, MMMM d", Locale.US).format(new Date()));
@@ -54,12 +55,24 @@ public class HomeActivity extends BaseActivity {
         page.addView(Ui.overline(this, "Explore"));
         LinearLayout menu = Ui.addCard(page);
         menu.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        if (Underage.isOn(this)) {
+            addRow(menu, "book", "Student Mode", "School lunches, exam week, stress and your gut",
+                    new Intent(this, StudentActivity.class), true);
+        }
         addRow(menu, "brain", "Gut-Brain", "What's in your meals and how it reaches your brain",
                 new Intent(this, GutBrainActivity.class), true);
         addRow(menu, "chart", "My gut this week", "Logged foods, habits and the DI-GM checklist",
                 new Intent(this, ExplainActivity.class), true);
         addRow(menu, "pulse", "My gut health score", "Full results and what to work on",
-                new Intent(this, ResultActivity.class), false);
+                new Intent(this, ResultActivity.class), true);
+        addRow(menu, "clock", "Caffeine tracker", "Coffee, tea, soda and energy drinks vs. a safe daily limit",
+                new Intent(this, CaffeineActivity.class), true);
+        addRow(menu, "flask", "Research library", "New studies, checked by our team",
+                new Intent(this, ResearchActivity.class), !Underage.isOn(this));
+        if (!Underage.isOn(this)) {
+            addRow(menu, "book", "Student Mode", "School lunches, exam week, stress and your gut",
+                    new Intent(this, StudentActivity.class), false);
+        }
 
         page.addView(Ui.overline(this, "Your profile"));
         LinearLayout profile = Ui.addCard(page);
@@ -68,6 +81,8 @@ public class HomeActivity extends BaseActivity {
                 new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_MODE, MainActivity.MODE_UPDATE), true);
         addRow(profile, "book", "Sources", "The research and data behind the app",
                 new Intent(this, SourcesActivity.class), true);
+        addRow(profile, "external", "Doctor/Parent Report", "Make a PDF summary to share",
+                new Intent(this, ReportActivity.class), true);
         addRow(profile, "refresh", "Retake the full survey", "Start over from the beginning",
                 new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_MODE, MainActivity.MODE_RETAKE), false);
     }

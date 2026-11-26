@@ -1,13 +1,11 @@
 package com.example.gutbrainscanner;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -24,6 +22,7 @@ public class MyDataActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         setupPage("My data", TAB_OTHER);
 
         JSONObject acc = Accounts.current(this);
@@ -121,32 +120,26 @@ public class MyDataActivity extends BaseActivity {
         page.addView(Ui.overline(this, "Delete"));
         LinearLayout del = Ui.addCard(page);
         Button clearFoods = Ui.secondaryButton(this, "Delete my food log");
-        clearFoods.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Delete food log?")
-                .setMessage("This removes every food you've logged. It can't be undone.")
-                .setPositiveButton("Delete", (d, w) -> {
+        clearFoods.setOnClickListener(v -> Dialogs.message(this, "Delete food log?",
+                "This removes every food you've logged. It can't be undone.",
+                "Delete", () -> {
                     GutStore.clearFoods(this);
                     recreate();
-                })
-                .setNegativeButton("Cancel", null)
-                .show());
+                }, "Cancel", null));
         del.addView(clearFoods);
         Button delete = Ui.secondaryButton(this, "Delete my account");
         delete.setTextColor(Ui.BAD);
-        delete.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Delete account?")
-                .setMessage("This deletes your account, survey answers, scores and food log from this phone. "
-                        + "It can't be undone. (Anything already shared anonymously can't be linked back to you.)")
-                .setPositiveButton("Delete account", (d, w) -> {
+        delete.setOnClickListener(v -> Dialogs.message(this, "Delete account?",
+                "This deletes your account, survey answers, scores and food log from this phone. "
+                        + "It can't be undone. (Anything already shared anonymously can't be linked back to you.)",
+                "Delete account", () -> {
                     Accounts.deleteCurrent(this);
-                    Toast.makeText(this, "Account deleted", Toast.LENGTH_SHORT).show();
+                    Dialogs.toast(this, "Account deleted");
                     Intent i = new Intent(this, LoginActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(i);
                     finish();
-                })
-                .setNegativeButton("Cancel", null)
-                .show());
+                }, "Cancel", null));
         del.addView(delete);
     }
 

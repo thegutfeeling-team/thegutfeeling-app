@@ -1,7 +1,6 @@
 package com.example.gutbrainscanner;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
@@ -122,15 +121,10 @@ public final class SurveyInputs {
         field.setOnClickListener(v -> {
             Object cur = answers.get(id);
             int checked = cur instanceof Integer ? (Integer) cur : -1;
-            new AlertDialog.Builder(a)
-                    .setTitle(q.optString("text"))
-                    .setSingleChoiceItems(labels, checked, (d, which) -> {
-                        answers.put(id, which);
-                        setValue(field, labels[which]);
-                        d.dismiss();
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .show();
+            Dialogs.choice(a, q.optString("text"), labels, checked, which -> {
+                answers.put(id, which);
+                setValue(field, labels[which]);
+            });
         });
         return field;
     }
@@ -145,37 +139,14 @@ public final class SurveyInputs {
             final Set<Integer> working = new HashSet<>(currentSet(answers.get(id)));
             final boolean[] checked = new boolean[labels.length];
             for (int i : working) if (i < checked.length) checked[i] = true;
-            final AlertDialog[] holder = new AlertDialog[1];
-            holder[0] = new AlertDialog.Builder(a)
-                    .setTitle(q.optString("text"))
-                    .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> {
-                        if (isChecked) {
-                            working.add(which);
-                            // "None of these" can't be picked together with anything else
-                            boolean exclusive = options.optJSONObject(which).optBoolean("exclusive");
-                            for (int j2 = 0; j2 < labels.length; j2++) {
-                                if (j2 == which) continue;
-                                if (exclusive || options.optJSONObject(j2).optBoolean("exclusive")) working.remove(j2);
-                            }
-                        } else {
-                            working.remove(which);
-                        }
-                        ListView list = holder[0].getListView();
-                        for (int j2 = 0; j2 < labels.length; j2++) {
-                            boolean on = working.contains(j2);
-                            if (checked[j2] != on) {
-                                checked[j2] = on;
-                                list.setItemChecked(j2, on);
-                            }
-                        }
-                    })
-                    .setPositiveButton("Done", (d, w) -> {
-                        save(answers, id, working);
-                        setValue(field, summary(labels, working));
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .create();
-            holder[0].show();
+            final boolean[] exclusive = new boolean[labels.length];
+            for (int i = 0; i < labels.length; i++) exclusive[i] = options.optJSONObject(i).optBoolean("exclusive");
+            Dialogs.multi(a, q.optString("text"), labels, checked, exclusive, result -> {
+                Set<Integer> chosen = new HashSet<>();
+                for (int i = 0; i < result.length; i++) if (result[i]) chosen.add(i);
+                save(answers, id, chosen);
+                setValue(field, summary(labels, chosen));
+            });
         });
         return field;
     }
@@ -190,16 +161,11 @@ public final class SurveyInputs {
             Object cur = answers.get(id);
             int checked = -1;
             for (int i = 0; i < countries.length; i++) if (countries[i].equals(cur)) checked = i;
-            new AlertDialog.Builder(a)
-                    .setTitle("Which country do you live in?")
-                    .setSingleChoiceItems(countries, checked, (d, which) -> {
-                        answers.put(id, countries[which]);
-                        setValue(field, countries[which]);
-                        d.dismiss();
-                        if (onChange != null) onChange.run();
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .show();
+            Dialogs.choice(a, "Which country do you live in?", countries, checked, which -> {
+                answers.put(id, countries[which]);
+                setValue(field, countries[which]);
+                if (onChange != null) onChange.run();
+            });
         });
         return field;
     }
@@ -215,21 +181,16 @@ public final class SurveyInputs {
                 Object cur = answers.get(id);
                 int checked = -1;
                 for (int i = 0; i < states.length; i++) if (states[i].equals(cur)) checked = i;
-                new AlertDialog.Builder(a)
-                        .setTitle("Which state?")
-                        .setSingleChoiceItems(states, checked, (d, which) -> {
-                            answers.put(id, states[which]);
-                            setValue(field, states[which]);
-                            d.dismiss();
-                        })
-                        .setNegativeButton("Cancel", null)
-                        .show();
+                Dialogs.choice(a, "Which state?", states, checked, which -> {
+                    answers.put(id, states[which]);
+                    setValue(field, states[which]);
+                });
             });
             return field;
         }
         EditText e = new EditText(a);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        e.setHint("State, province or region (optional)");
+        e.setHint(L.t("State, province or region (optional)"));
         e.setTextColor(Ui.TEXT);
         e.setHintTextColor(Ui.MUTED);
         e.setBackground(Ui.rounded(Ui.BG, 12, a));
@@ -372,14 +333,7 @@ public final class SurveyInputs {
     // ---------------------------------------------------------------- helpers
 
     private static NumberPicker wheel(Activity a, String[] shown) {
-        NumberPicker p = new NumberPicker(a);
-        p.setMinValue(0);
-        p.setMaxValue(shown.length - 1);
-        p.setDisplayedValues(shown);
-        p.setWrapSelectorWheel(false);
-        p.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); // no keyboard popping up
-        if (Build.VERSION.SDK_INT >= 29) p.setTextColor(Ui.TEXT);
-        return p;
+        return Dialogs.wheel(a, shown);
     }
 
     private static TextView unitLabel(Activity a, String text) {
@@ -422,7 +376,7 @@ public final class SurveyInputs {
 
     private static void setValue(TextView field, String value) {
         boolean empty = value == null || value.isEmpty();
-        field.setText(empty ? String.valueOf(field.getTag()) : value);
+        field.setText(L.t(empty ? String.valueOf(field.getTag()) : value));
         field.setTextColor(empty ? Ui.MUTED : Ui.TEXT);
     }
 
