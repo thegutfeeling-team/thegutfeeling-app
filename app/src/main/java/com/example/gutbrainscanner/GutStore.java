@@ -14,10 +14,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Everything the app saves on the phone: survey answers, score, score history and the food log. */
+/**
+ * Everything the app saves on the phone for the signed-in account: survey answers, score,
+ * score history, food log and settings like research-sharing consent.
+ */
 public final class GutStore {
 
-    private static final String PREFS = "gut_profile";
     private static final String KEY_RESULT = "result";
     private static final String KEY_ANSWERS = "answers";
     private static final String KEY_HISTORY = "score_history";
@@ -27,7 +29,7 @@ public final class GutStore {
     }
 
     private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return c.getSharedPreferences(Accounts.storageName(c), Context.MODE_PRIVATE);
     }
 
     public static boolean hasResult(Context c) {
@@ -150,6 +152,16 @@ public final class GutStore {
 
     public static void clearFoods(Context c) {
         prefs(c).edit().remove(KEY_FOODS).apply();
+    }
+
+    // ------------------------------------------------------------- small per-account values
+
+    public static String getValue(Context c, String key, String def) {
+        return prefs(c).getString(key, def);
+    }
+
+    public static void setValue(Context c, String key, String value) {
+        prefs(c).edit().putString(key, value).apply();
     }
 
     /** Lets other code walk a JSONObject's keys without importing Iterator everywhere. */

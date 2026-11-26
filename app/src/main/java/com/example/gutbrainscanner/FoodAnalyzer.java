@@ -30,6 +30,8 @@ public class FoodAnalyzer {
         public List<String> bad = new ArrayList<>();       // reasons to go easy
         public List<String> personal = new ArrayList<>();  // tied to the user's survey results
         public List<String> labelFacts = new ArrayList<>(); // numbers read off the label
+        public Set<String> digm = new LinkedHashSet<>();   // DI-GM components (Kase et al. 2024)
+        public Set<String> compounds = new LinkedHashSet<>(); // gut-brain compounds named on specific foods (omega-3...)
         public boolean recognized;
 
         public String verdict() {
@@ -97,6 +99,10 @@ public class FoodAnalyzer {
                 if (t.equals("fruit_veg") || t.equals("legume_nut") || t.equals("whole_grain")) plant = true;
             }
             if (plant) r.plants.add(f.optString("name"));
+            JSONArray dg = f.optJSONArray("digm");
+            for (int j = 0; dg != null && j < dg.length(); j++) r.digm.add(dg.optString(j));
+            JSONArray cp = f.optJSONArray("compounds");
+            for (int j = 0; cp != null && j < cp.length(); j++) r.compounds.add(cp.optString(j));
         }
         r.recognized = !found.isEmpty();
         finish(r);
@@ -177,6 +183,8 @@ public class FoodAnalyzer {
             r.tags.addAll(byName.tags);
             r.plants.addAll(byName.plants);
             r.matchedFoods.addAll(byName.matchedFoods);
+            r.digm.addAll(byName.digm);
+            r.compounds.addAll(byName.compounds);
         }
 
         if (fiber != null && fiber >= rules.optDouble("fiberGood") && fiber < rules.optDouble("fiberHigh")) {
@@ -192,6 +200,10 @@ public class FoodAnalyzer {
 
     /** Adds up tag points and writes the explanations. */
     private void finish(Report r) {
+        JSONObject fromTags = data.optJSONObject("digmFromTags");
+        for (String t : r.tags) {
+            if (fromTags != null && fromTags.has(t)) r.digm.add(fromTags.optString(t));
+        }
         for (String t : r.tags) {
             JSONObject info = tagInfo.optJSONObject(t);
             if (info == null) continue;
@@ -224,6 +236,24 @@ public class FoodAnalyzer {
                 doneItems.add(item);
             }
         }
+    }
+
+    /** DI-GM component labels, e.g. "fermented_dairy" -> {label, good}. */
+    public JSONObject digmInfo() {
+        return data.optJSONObject("digm");
+    }
+
+    /**
+     * Picks the photo labels that match a food in the list, best first.
+     * Labels come from ML Kit image labeling ("Pizza", "Fruit", "caesar salad"...).
+     */
+    public List<String> foodsFromPhotoLabels(List<String> labels) {
+        List<String> out = new ArrayList<>();
+        for (String label : labels) {
+            Report r = analyzeName(label);
+            if (r.recognized && !out.contains(label)) out.add(label);
+        }
+        return out;
     }
 
     private static String normalize(String s) {
@@ -281,6 +311,12 @@ public class FoodAnalyzer {
         JSONArray plants = new JSONArray();
         for (String p : r.plants) plants.put(p);
         o.put("plants", plants);
+        JSONArray digm = new JSONArray();
+        for (String d : r.digm) digm.put(d);
+        o.put("digm", digm);
+        JSONArray comps = new JSONArray();
+        for (String c : r.compounds) comps.put(c);
+        o.put("compounds", comps);
         return o;
     }
 }

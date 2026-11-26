@@ -206,6 +206,41 @@ public class Survey {
         result.max += item.max;
     }
 
+    /** Human-readable answer for one question, e.g. "Often" or "Cannabis, Opioids". Empty if unanswered. */
+    public static String describe(JSONObject q, Object answer) {
+        if (answer == null) return "";
+        JSONArray opts = q.optJSONArray("options");
+        switch (q.optString("type")) {
+            case "single":
+                if (answer instanceof Integer && opts != null) {
+                    JSONObject o = opts.optJSONObject((Integer) answer);
+                    return o == null ? "" : o.optString("label");
+                }
+                return "";
+            case "multi":
+                if (answer instanceof Set && opts != null) {
+                    List<String> labels = new ArrayList<>();
+                    for (int i = 0; i < opts.length(); i++) {
+                        if (((Set<?>) answer).contains(i)) labels.add(opts.optJSONObject(i).optString("label"));
+                    }
+                    return String.join(", ", labels);
+                }
+                return "";
+            case "number":
+                if (answer instanceof Double) {
+                    double d = (Double) answer;
+                    String n = d == Math.floor(d) ? String.valueOf((long) d) : String.valueOf(d);
+                    return q.has("unit") ? n + " " + q.optString("unit") : n;
+                }
+                return "";
+            case "height":
+                if (answer instanceof Double) return Math.round((Double) answer) + " cm";
+                return "";
+            default:
+                return String.valueOf(answer);
+        }
+    }
+
     /** Category label and color for a score, from the "categories" list in survey.json. */
     public JSONObject categoryFor(int score) {
         JSONArray cats = root.optJSONArray("categories");

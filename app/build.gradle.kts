@@ -6,6 +6,10 @@ android {
     namespace = "com.example.gutbrainscanner"
     compileSdk {
         version = release(37)
+
+    }
+    androidResources {
+        noCompress += "tflite"
     }
 
     defaultConfig {
@@ -33,6 +37,8 @@ android {
 }
 
 dependencies {
+    implementation("com.google.mlkit:image-labeling:17.0.9")
+    implementation("com.google.mlkit:image-labeling-custom:17.0.3")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.appcompat)

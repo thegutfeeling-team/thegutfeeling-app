@@ -15,31 +15,31 @@
       "min": 0,
       "max": 17,
       "label": "Higher likelihood of dysbiosis",
-      "color": "#D9342B"
+      "color": "#B3261E"
     },
     {
       "min": 18,
       "max": 36,
       "label": "Leaning toward dysbiosis",
-      "color": "#E8920C"
+      "color": "#C2591B"
     },
     {
       "min": 37,
       "max": 54,
       "label": "In the middle",
-      "color": "#E8B90C"
+      "color": "#A86B00"
     },
     {
       "min": 55,
       "max": 71,
       "label": "Leaning toward good gut health",
-      "color": "#B5C70E"
+      "color": "#5E8C2F"
     },
     {
       "min": 72,
       "max": 89,
       "label": "Higher likelihood of good gut health",
-      "color": "#7DB33C"
+      "color": "#2F7D4F"
     }
   ],
   "gdstNames": {
@@ -357,6 +357,37 @@
             }
           ],
           "tip": "Low energy can have many causes, including diet and sleep. It is worth tracking alongside your gut habits.",
+          "updatable": true
+        },
+        {
+          "id": "substances",
+          "type": "multi",
+          "required": true,
+          "added": true,
+          "text": "Do you use any of these?",
+          "hint": "Select all that apply. Not part of your gut score; used only for the Gut-Brain tab. Your answers stay on your phone.",
+          "options": [
+            {
+              "label": "None of these",
+              "exclusive": true
+            },
+            {
+              "label": "Cannabis",
+              "substance": "cannabis"
+            },
+            {
+              "label": "Opioids (including pain medicine not taken as prescribed)",
+              "substance": "opioids"
+            },
+            {
+              "label": "Stimulants (e.g. cocaine, meth, or ADHD pills not prescribed to you)",
+              "substance": "stimulants"
+            },
+            {
+              "label": "Prefer not to say",
+              "exclusive": true
+            }
+          ],
           "updatable": true
         },
         {

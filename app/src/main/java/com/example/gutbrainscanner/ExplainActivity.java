@@ -1,31 +1,30 @@
 package com.example.gutbrainscanner;
 
-import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
-
-import androidx.appcompat.app.AppCompatActivity;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * "Explain my gut health": what you've been eating this week, how it compares with
- * your survey answers, and what your score could look like if you keep it up.
+ * "Explain my gut health": what you've been eating this week, how it compares with your survey,
+ * the DI-GM food checklist, plant variety, and an estimated score if you keep it up.
  */
-public class ExplainActivity extends AppCompatActivity {
+public class ExplainActivity extends BaseActivity {
 
     /** A habit the food log can track, and the GDST item it lines up with. */
     private static class Habit {
@@ -54,18 +53,17 @@ public class ExplainActivity extends AppCompatActivity {
             new Habit("Alcohol", "s1q7", false, "alcohol"),
     };
 
+    /** Dys-R (Balmant et al. 2023): ultra-processed food more than 3 times a week is a dysbiosis risk factor. */
+    static final int DYSR_UPF_DAYS = 3;
+    /** American Gut Project (McDonald et al. 2018): 30+ plant types a week -> more diverse gut bacteria. */
+    static final int AGP_PLANT_GOAL = 30;
+
     private static final long DAY = 24L * 60 * 60 * 1000;
-    private LinearLayout page;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ScrollView scroll = new ScrollView(this);
-        page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(page);
-        Ui.padForSystemBars(scroll, 16);
-        setContentView(scroll);
+        setupPage("Explain my gut health", TAB_MYGUT);
     }
 
     @Override
@@ -76,29 +74,32 @@ public class ExplainActivity extends AppCompatActivity {
 
     private void build() {
         page.removeAllViews();
-        page.addView(Ui.text(this, "Explain my gut health", 24, true));
+        Ui.title(page, "My gut this week", "Based on the foods you've logged in the last 7 days.");
 
         Survey survey;
+        JSONObject foodsData;
         try {
             survey = Survey.load(this);
+            foodsData = new JSONObject(Survey.readAsset(this, "foods.json"));
         } catch (Exception e) {
-            page.addView(Ui.text(this, "Could not load survey.json", 15, false));
+            page.addView(Ui.text(this, "Could not load app data: " + e.getMessage(), 15, false));
             return;
         }
         Survey.Result result = GutStore.getResult(this);
         long now = System.currentTimeMillis();
         List<JSONObject> week = GutStore.recentFoods(this, 7, now);
 
-        // ---------------- This week at a glance
-        section("Your last 7 days");
         if (week.isEmpty()) {
-            page.addView(Ui.text(this, "You haven't logged any foods yet. Use \"Check a food\" and tap "
-                    + "\"Add to my food log\" to start. The more you log, the more this page can tell you.", 15, false));
-            addCheckFoodButton();
+            LinearLayout card = Ui.addCard(page);
+            card.addView(Ui.heading(this, "info", "Nothing logged yet"));
+            card.addView(Ui.text(this, "Use \"Check a food\" and tap \"Add to my food log\". "
+                    + "The more you log, the more this page can tell you.", 15, false));
+            addCheckFoodButton(card);
             addScoreHistory();
             return;
         }
 
+        // ---------------- Summary
         int good = 0, okay = 0, easy = 0;
         Set<String> plants = new LinkedHashSet<>();
         Set<Long> loggedDays = new HashSet<>();
@@ -111,21 +112,45 @@ public class ExplainActivity extends AppCompatActivity {
             for (int i = 0; p != null && i < p.length(); i++) plants.add(p.optString(i));
             loggedDays.add(dayIndex(f.optLong("time"), now));
         }
-        page.addView(Ui.text(this, week.size() + " foods logged on " + loggedDays.size() + " of the last 7 days", 16, true));
-        page.addView(colored("✓ " + good + " great for your gut", "#3C8D2F"));
-        page.addView(colored("• " + okay + " okay", "#B58105"));
-        page.addView(colored("! " + easy + " to go easy on", "#C0392B"));
+        LinearLayout summary = Ui.addCard(page);
+        summary.addView(Ui.heading(this, "plate", week.size() + " foods on " + loggedDays.size() + " of 7 days"));
+        LinearLayout counts = new LinearLayout(this);
+        counts.setOrientation(LinearLayout.HORIZONTAL);
+        counts.addView(stat(String.valueOf(good), "great", Ui.GOOD), statParams());
+        counts.addView(stat(String.valueOf(okay), "okay", Ui.OKAY), statParams());
+        counts.addView(stat(String.valueOf(easy), "go easy", Ui.BAD), statParams());
+        summary.addView(counts);
 
-        // ---------------- Plant variety
-        section("Plant variety");
-        page.addView(Ui.text(this, plants.size() + " different plant foods this week (goal: 30)", 16, true));
-        page.addView(Ui.text(this, "Studies have found that people who eat around 30 different plant foods a week "
-                + "tend to have more diverse gut bacteria. Fruits, vegetables, beans, nuts, seeds and whole grains all count.", 14, false));
-        if (!plants.isEmpty()) page.addView(Ui.text(this, String.join(", ", plants), 14, false));
+        // ---------------- Dys-R ultra-processed warning
+        int upfDays = daysWithTag(week, new String[]{"processed"}, now);
+        LinearLayout upf = Ui.addCard(page);
+        upf.addView(Ui.heading(this, "alert", "Ultra-processed food: " + upfDays + " of 7 days"));
+        if (upfDays > DYSR_UPF_DAYS) {
+            upf.addView(Ui.colored(this, "More than " + DYSR_UPF_DAYS + " days this week.", 15, Ui.BAD, true));
+            upf.addView(Ui.text(this, "In the Dys-R study, eating ultra-processed food more than 3 times a week "
+                    + "was linked to a higher risk of an unbalanced gut. Try swapping one packaged snack for fruit or nuts.", 14, false));
+        } else {
+            upf.addView(Ui.colored(this, "Within the Dys-R limit of 3 days a week.", 15, Ui.GOOD, true));
+        }
 
-        // ---------------- Habits vs. survey
-        section("How your foods compare with your survey");
-        page.addView(Ui.text(this, "Each line shows how many days this week you logged a food with that habit.", 14, false));
+        // ---------------- Plant variety (American Gut Project)
+        LinearLayout plantCard = Ui.addCard(page);
+        plantCard.addView(Ui.heading(this, "leaf", "Plant variety: " + plants.size() + " of " + AGP_PLANT_GOAL));
+        plantCard.addView(Ui.bar(this, plants.size(), AGP_PLANT_GOAL, Ui.PRIMARY));
+        plantCard.addView(Ui.muted(this, "In the American Gut Project, people who ate more than 30 different plant "
+                + "foods a week had more diverse gut bacteria than people who ate 10 or fewer.", 14));
+        if (!plants.isEmpty()) plantCard.addView(Ui.text(this, String.join(", ", plants), 14, false));
+
+        // ---------------- DI-GM checklist
+        addDigm(week, foodsData);
+
+        // ---------------- Gut-brain this week
+        addGutBrainWeek(week, now);
+
+        // ---------------- Habits vs. survey + projected score
+        LinearLayout habits = Ui.addCard(page);
+        habits.addView(Ui.heading(this, "chart", "Compared with your survey"));
+        habits.addView(Ui.muted(this, "Days this week you logged a food with each habit.", 14));
         int projectedChange = 0;
         boolean enoughData = loggedDays.size() >= 3;
         for (Habit h : HABITS) {
@@ -134,97 +159,242 @@ public class ExplainActivity extends AppCompatActivity {
             if (item == null) continue;
             int estimate = h.good ? goodPoints(days) : (h.item.equals("s1q7") ? alcoholPoints(days) : badPoints(days));
             if (enoughData) projectedChange += estimate - item.points;
-
             String trend;
-            String color;
+            int color;
             if (estimate > item.points) {
-                trend = "Better than your survey answer ↑";
-                color = "#3C8D2F";
+                trend = "Better than your survey answer";
+                color = Ui.GOOD;
             } else if (estimate < item.points) {
-                trend = h.good ? "Less than your survey answer ↓" : "More than your survey answer ↓";
-                color = "#C0392B";
+                trend = h.good ? "Less than your survey answer" : "More than your survey answer";
+                color = Ui.BAD;
             } else {
-                trend = "Matches your survey answer";
-                color = "#666666";
+                trend = "Same as your survey answer";
+                color = Ui.MUTED;
             }
-            page.addView(Ui.text(this, h.label + ": " + days + " of 7 days", 15, true));
-            TextView t = colored(trend, color);
-            t.setPadding(0, 0, 0, Ui.dp(this, 8));
-            page.addView(t);
+            TextView label = Ui.text(this, h.label + "  ·  " + days + " of 7 days", 15, true);
+            label.setPadding(0, Ui.dp(this, 8), 0, 0);
+            habits.addView(label);
+            habits.addView(Ui.colored(this, trend, 14, color, false));
         }
 
-        // ---------------- Projected score
         if (result != null) {
-            section("If you keep eating like this");
+            LinearLayout proj = Ui.addCard(page);
+            proj.addView(Ui.heading(this, "pulse", "If you keep eating like this"));
             if (enoughData) {
                 int projected = Math.max(0, Math.min(result.max, result.total + projectedChange));
                 JSONObject cat = survey.categoryFor(projected);
-                page.addView(Ui.text(this, "Estimated score: " + projected + " / " + result.max
-                        + "  (survey score: " + result.total + ")", 17, true));
-                TextView c = colored(cat.optString("label"), cat.optString("color", "#666666"));
-                page.addView(c);
-                page.addView(Ui.text(this, "This estimate swaps your survey's diet answers for what you actually "
-                        + "logged this week. If it looks right, tap \"Update my answers\" on the home screen to make it official.", 14, false));
+                int color = Color.parseColor(cat.optString("color", "#3C8D2F"));
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.addView(Ui.scoreBadge(this, String.valueOf(projected), color));
+                LinearLayout words = new LinearLayout(this);
+                words.setOrientation(LinearLayout.VERTICAL);
+                words.addView(Ui.muted(this, "Estimated score (survey score: " + result.total + ")", 14));
+                words.addView(Ui.colored(this, cat.optString("label"), 16, color, true));
+                row.addView(words, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                proj.addView(row);
+                proj.addView(Ui.muted(this, "This swaps your survey's diet answers for what you actually logged. "
+                        + "If it looks right, use \"Update my answers\" to make it official.", 14));
+                Button update = Ui.secondaryButton(this, "Update my answers");
+                update.setOnClickListener(v -> open(new android.content.Intent(this, MainActivity.class)
+                        .putExtra(MainActivity.EXTRA_MODE, MainActivity.MODE_UPDATE)));
+                proj.addView(update);
             } else {
-                page.addView(Ui.text(this, "Log foods on at least 3 different days to see an estimated score. "
-                        + "(" + loggedDays.size() + " so far)", 15, false));
+                proj.addView(Ui.text(this, "Log foods on at least 3 different days to see an estimated score ("
+                        + loggedDays.size() + " so far).", 15, false));
             }
         }
 
         // ---------------- Recent foods
-        section("Recent foods");
+        LinearLayout recent = Ui.addCard(page);
+        recent.addView(Ui.heading(this, "clock", "Recent foods"));
         SimpleDateFormat fmt = new SimpleDateFormat("EEE, MMM d", Locale.US);
         int shown = 0;
         for (JSONObject f : week) {
             if (shown++ >= 20) break;
-            String line = fmt.format(new Date(f.optLong("time"))) + "  ·  " + f.optString("name");
-            page.addView(Ui.text(this, line, 15, true));
-            int level = f.optInt("level");
-            page.addView(colored(f.optString("verdict"),
-                    level > 0 ? "#3C8D2F" : level == 0 ? "#B58105" : "#C0392B"));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+            android.view.View dot = Ui.dot(this, Ui.levelColor(f.optInt("level")), 10);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Ui.dp(this, 10), Ui.dp(this, 10));
+            dlp.setMargins(0, 0, Ui.dp(this, 14), 0);
+            row.addView(dot, dlp);
+            LinearLayout words = new LinearLayout(this);
+            words.setOrientation(LinearLayout.VERTICAL);
+            words.addView(Ui.text(this, f.optString("name"), 15, true));
+            words.addView(Ui.muted(this, fmt.format(new Date(f.optLong("time"))) + "  ·  " + f.optString("verdict"), 13));
+            row.addView(words);
+            recent.addView(row);
         }
+        addCheckFoodButton(recent);
 
         addScoreHistory();
-        addCheckFoodButton();
 
-        TextView note = Ui.text(this, "These are estimates based on what you log. They're for learning, "
-                + "not a medical diagnosis.", 13, false);
-        note.setPadding(0, Ui.dp(this, 16), 0, 0);
+        TextView note = Ui.muted(this, "These are estimates based on what you log. They're for learning, "
+                + "not a medical diagnosis. See Sources on the home screen for the research behind them.", 13);
+        note.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), 0);
         page.addView(note);
+    }
+
+    // ------------------------------------------------------------------ DI-GM
+
+    /**
+     * Simplified weekly version of the Dietary Index for Gut Microbiota (Kase et al. 2024).
+     * Helpful foods count if eaten at least once this week; foods to limit count if eaten on 2 days or fewer.
+     */
+    private void addDigm(List<JSONObject> week, JSONObject foodsData) {
+        JSONObject info = foodsData.optJSONObject("digm");
+        JSONObject fromTags = foodsData.optJSONObject("digmFromTags");
+        if (info == null) return;
+        long now = System.currentTimeMillis();
+        Map<String, Set<Long>> daysByComponent = new HashMap<>();
+        for (JSONObject f : week) {
+            Set<String> comps = new HashSet<>();
+            JSONArray dg = f.optJSONArray("digm");
+            for (int i = 0; dg != null && i < dg.length(); i++) comps.add(dg.optString(i));
+            JSONArray tags = f.optJSONArray("tags"); // older log entries only have tags
+            for (int i = 0; tags != null && fromTags != null && i < tags.length(); i++) {
+                if (fromTags.has(tags.optString(i))) comps.add(fromTags.optString(tags.optString(i)));
+            }
+            for (String c : comps) {
+                Set<Long> days = daysByComponent.get(c);
+                if (days == null) {
+                    days = new HashSet<>();
+                    daysByComponent.put(c, days);
+                }
+                days.add(dayIndex(f.optLong("time"), now));
+            }
+        }
+
+        int goodHit = 0, goodTotal = 0, limitOk = 0, limitTotal = 0;
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (String key : GutStore.keys(info)) {
+            JSONObject c = info.optJSONObject(key);
+            Set<Long> d = daysByComponent.get(key);
+            int days = d == null ? 0 : d.size();
+            boolean isGood = c.optBoolean("good");
+            boolean ok;
+            if (isGood) {
+                goodTotal++;
+                ok = days >= 1;
+                if (ok) goodHit++;
+            } else {
+                limitTotal++;
+                ok = days <= 2;
+                if (ok) limitOk++;
+            }
+            String mark = ok ? "check" : (isGood ? "dot" : "x");
+            int color = ok ? Ui.GOOD : (isGood ? Ui.MUTED : Ui.BAD);
+            String detail = isGood ? (days == 0 ? "not yet this week" : days + (days == 1 ? " day" : " days"))
+                    : days + (days == 1 ? " day" : " days") + (ok ? "" : " (try 2 or fewer)");
+            list.addView(Ui.bullet(this, mark, color, c.optString("label") + "  ·  " + detail));
+        }
+
+        LinearLayout card = Ui.addCard(page);
+        card.addView(Ui.heading(this, "check", "DI-GM checklist: " + (goodHit + limitOk) + " of " + (goodTotal + limitTotal)));
+        card.addView(Ui.bar(this, goodHit + limitOk, goodTotal + limitTotal, Ui.PRIMARY));
+        card.addView(Ui.muted(this, goodHit + " of " + goodTotal + " gut-friendly foods eaten · "
+                + limitOk + " of " + limitTotal + " foods to limit kept low. Based on the Dietary Index for "
+                + "Gut Microbiota, built from 106 studies (simplified weekly version).", 13));
+        TextView spacer = Ui.text(this, "", 4, false);
+        card.addView(spacer);
+        card.addView(list);
+    }
+
+    // ------------------------------------------------------------------ gut-brain
+
+    /** Which gut-brain compounds showed up this week, and on how many days. */
+    private void addGutBrainWeek(List<JSONObject> week, long now) {
+        GutBrain gb;
+        try {
+            gb = GutBrain.load(this);
+        } catch (Exception e) {
+            return;
+        }
+        Map<String, Set<Long>> days = new HashMap<>();
+        for (JSONObject f : week) {
+            for (String id : gb.compoundsFor(f)) {
+                Set<Long> d = days.get(id);
+                if (d == null) {
+                    d = new HashSet<>();
+                    days.put(id, d);
+                }
+                d.add(dayIndex(f.optLong("time"), now));
+            }
+        }
+        LinearLayout card = Ui.addCard(page);
+        card.addView(Ui.heading(this, "brain", "Gut-brain this week"));
+        if (days.isEmpty()) {
+            card.addView(Ui.text(this, "None of your logged foods matched the gut-brain research library yet.", 14, false));
+            return;
+        }
+        List<String> helpful = new java.util.ArrayList<>();
+        List<String> harmful = new java.util.ArrayList<>();
+        for (String id : gb.compoundsFor(new java.util.ArrayList<>(), days.keySet())) {
+            JSONObject c = gb.compound(id);
+            String line = c.optString("name") + "  ·  " + days.get(id).size()
+                    + (days.get(id).size() == 1 ? " day" : " days");
+            (c.optBoolean("good") ? helpful : harmful).add(line);
+        }
+        if (!helpful.isEmpty()) {
+            card.addView(Ui.colored(this, "Helping your gut-brain axis", 15, Ui.GOOD, true));
+            for (String l : helpful) card.addView(Ui.bullet(this, "check", Ui.GOOD, l));
+        }
+        if (!harmful.isEmpty()) {
+            TextView h = Ui.colored(this, "Working against it", 15, Ui.BAD, true);
+            h.setPadding(0, Ui.dp(this, 8), 0, 0);
+            card.addView(h);
+            for (String l : harmful) card.addView(Ui.bullet(this, "alert", Ui.BAD, l));
+        }
+        Button open = Ui.secondaryButton(this, "See the research");
+        open.setOnClickListener(v -> open(GutBrainActivity.class));
+        card.addView(open);
     }
 
     // ------------------------------------------------------------------ pieces
 
+    private LinearLayout stat(String number, String label, int color) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(Ui.rounded(Ui.BG, 14, this));
+        box.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        TextView n = Ui.colored(this, number, 26, color, true);
+        n.setGravity(Gravity.CENTER);
+        box.addView(n);
+        TextView l = Ui.muted(this, label, 13);
+        l.setGravity(Gravity.CENTER);
+        box.addView(l);
+        return box;
+    }
+
+    private LinearLayout.LayoutParams statParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), 0);
+        return lp;
+    }
+
     private void addScoreHistory() {
         JSONArray history = GutStore.getScoreHistory(this);
         if (history.length() == 0) return;
-        section("Score history");
+        LinearLayout card = Ui.addCard(page);
+        card.addView(Ui.heading(this, "Score history"));
         SimpleDateFormat fmt = new SimpleDateFormat("MMM d, yyyy", Locale.US);
         for (int i = history.length() - 1; i >= 0 && i >= history.length() - 10; i--) {
             JSONObject h = history.optJSONObject(i);
             String type = "update".equals(h.optString("type")) ? "updated answers" : "full survey";
-            page.addView(Ui.text(this, fmt.format(new Date(h.optLong("time"))) + ":  " + h.optInt("total")
+            card.addView(Ui.text(this, fmt.format(new Date(h.optLong("time"))) + ":  " + h.optInt("total")
                     + " / 89  (" + type + ")", 15, false));
         }
     }
 
-    private void addCheckFoodButton() {
-        Button b = new Button(this);
-        b.setText("Check a food");
-        b.setOnClickListener(v -> startActivity(new Intent(this, FoodCheckActivity.class)));
-        page.addView(b);
-    }
-
-    private void section(String title) {
-        TextView tv = Ui.text(this, title, 19, true);
-        tv.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 6));
-        page.addView(tv);
-    }
-
-    private TextView colored(String text, String hex) {
-        TextView t = Ui.text(this, text, 15, false);
-        t.setTextColor(Color.parseColor(hex));
-        return t;
+    private void addCheckFoodButton(LinearLayout parent) {
+        Button b = Ui.primaryButton(this, "Check a food");
+        b.setOnClickListener(v -> open(FoodCheckActivity.class));
+        parent.addView(b);
     }
 
     private static Survey.Item findItem(Survey.Result r, String id) {

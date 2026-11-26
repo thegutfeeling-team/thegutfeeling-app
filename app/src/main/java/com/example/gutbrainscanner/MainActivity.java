@@ -13,11 +13,9 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -35,7 +33,7 @@ import java.util.Set;
  * Opened with EXTRA_MODE = MODE_UPDATE it shows only the questions that can change
  * (habits, diet, symptoms, medications), pre-filled with the saved answers.
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends BaseActivity {
 
     public static final String EXTRA_MODE = "mode";
     public static final String MODE_UPDATE = "update";
@@ -51,8 +49,8 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView stepLabel;
     private TextView stepTitle;
+    private LinearLayout progress;
     private LinearLayout questionList;
-    private ScrollView scroll;
     private Button backButton;
     private Button nextButton;
 
@@ -81,42 +79,53 @@ public class MainActivity extends AppCompatActivity {
             if (!updateMode || stepHasUpdatable(i)) visibleSteps.add(i);
         }
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        setupPage(updateMode ? "Update my answers" : survey.root.optString("title"));
 
-        root.addView(Ui.text(this, updateMode ? "Update my answers" : survey.root.optString("title"), 24, true));
-        stepLabel = Ui.text(this, "", 14, false);
-        root.addView(stepLabel);
-        stepTitle = Ui.text(this, "", 20, true);
-        stepTitle.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-        root.addView(stepTitle);
+        stepLabel = Ui.muted(this, "", 14);
+        page.addView(stepLabel);
+        progress = new LinearLayout(this);
+        progress.setOrientation(LinearLayout.VERTICAL);
+        page.addView(progress);
+        stepTitle = Ui.text(this, "", 24, true);
+        stepTitle.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
+        page.addView(stepTitle);
+        if (updateMode) {
+            page.addView(Ui.muted(this, "Only the answers that can change are shown. Your other answers stay the same.", 14));
+        }
 
-        scroll = new ScrollView(this);
         questionList = new LinearLayout(this);
         questionList.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(questionList);
-        root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        page.addView(questionList);
 
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setGravity(Gravity.END);
-        backButton = new Button(this);
-        backButton.setText("Back");
-        backButton.setOnClickListener(v -> {
-            if (step > 0) {
-                step--;
-                showStep();
-            }
-        });
-        nextButton = new Button(this);
+        backButton = Ui.secondaryButton(this, "Back");
+        backButton.setOnClickListener(v -> onBackButton());
+        nextButton = Ui.primaryButton(this, "Next");
         nextButton.setOnClickListener(v -> onNext());
-        buttons.addView(backButton);
-        buttons.addView(nextButton);
-        root.addView(buttons);
+        page.addView(Ui.row(this, backButton, nextButton));
 
-        Ui.padForSystemBars(root, 16);
-        setContentView(root);
         showStep();
+    }
+
+    // Top-bar arrows (and the phone's back gesture) move between survey steps
+    @Override
+    protected void onBackButton() {
+        if (step > 0) {
+            step--;
+            showStep();
+        } else {
+            goBack();
+        }
+    }
+
+    @Override
+    protected void onForwardButton() {
+        if (step < visibleSteps.size() - 1) onNext();
+        else super.onForwardButton();
+    }
+
+    @Override
+    protected boolean canGoForward() {
+        return (survey != null && step < visibleSteps.size() - 1) || super.canGoForward();
     }
 
     private boolean stepHasUpdatable(int stepIndex) {
@@ -143,9 +152,12 @@ public class MainActivity extends AppCompatActivity {
     private void showStep() {
         int total = visibleSteps.size();
         stepLabel.setText("Step " + (step + 1) + " of " + total);
+        progress.removeAllViews();
+        progress.addView(Ui.bar(this, step + 1, total, Ui.PRIMARY));
         stepTitle.setText(currentStep().optString("title"));
-        backButton.setVisibility(step == 0 ? View.INVISIBLE : View.VISIBLE);
+        backButton.setText(step == 0 ? "Cancel" : "Back");
         nextButton.setText(step == total - 1 ? (updateMode ? "Save changes" : "See my results") : "Next");
+        refreshForward();
 
         questionList.removeAllViews();
         JSONArray questions = currentQuestions();
@@ -159,14 +171,12 @@ public class MainActivity extends AppCompatActivity {
     // ---------------------------------------------------------------- question views
 
     private View buildQuestion(JSONObject q) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+        LinearLayout box = Ui.card(this);
 
         String label = q.optString("text") + (q.optBoolean("required") ? " *" : "");
-        box.addView(Ui.text(this, label, 16, true));
+        box.addView(Ui.text(this, label, 17, true));
         if (q.has("hint")) {
-            box.addView(Ui.text(this, q.optString("hint"), 13, false));
+            box.addView(Ui.muted(this, q.optString("hint"), 13));
         }
 
         switch (q.optString("type")) {
@@ -198,6 +208,10 @@ public class MainActivity extends AppCompatActivity {
             RadioButton rb = new RadioButton(this);
             rb.setId(View.generateViewId());
             rb.setText(options.optJSONObject(i).optString("label"));
+            rb.setTextSize(15);
+            rb.setTextColor(Ui.TEXT);
+            rb.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
+            rb.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), 0, Ui.dp(this, 6));
             group.addView(rb);
             if (saved instanceof Integer && (Integer) saved == i) rb.setChecked(true);
             rb.setOnCheckedChangeListener((button, isChecked) -> {
@@ -219,6 +233,10 @@ public class MainActivity extends AppCompatActivity {
             final boolean exclusive = options.optJSONObject(i).optBoolean("exclusive");
             CheckBox cb = new CheckBox(this);
             cb.setText(options.optJSONObject(i).optString("label"));
+            cb.setTextSize(15);
+            cb.setTextColor(Ui.TEXT);
+            cb.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
+            cb.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), 0, Ui.dp(this, 6));
             cb.setChecked(selected.contains(i));
             cb.setOnCheckedChangeListener((button, isChecked) -> {
                 if (isChecked) {
@@ -252,6 +270,7 @@ public class MainActivity extends AppCompatActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         EditText field = new EditText(this);
+        styleField(field);
         field.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         field.setMinWidth(Ui.dp(this, 100));
         Object saved = answers.get(id);
@@ -269,6 +288,7 @@ public class MainActivity extends AppCompatActivity {
     private View buildText(JSONObject q) {
         final String id = q.optString("id");
         EditText field = new EditText(this);
+        styleField(field);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         Object saved = answers.get(id);
         if (saved instanceof String) field.setText((String) saved);
@@ -314,11 +334,19 @@ public class MainActivity extends AppCompatActivity {
 
     private EditText heightField(String key) {
         EditText e = new EditText(this);
+        styleField(e);
         e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         e.setMinWidth(Ui.dp(this, 56));
         String saved = heightText.get(key);
         if (saved != null) e.setText(saved);
         return e;
+    }
+
+    /** Theme colors for text boxes (needed for the dark theme). */
+    private void styleField(EditText e) {
+        e.setTextColor(Ui.TEXT);
+        e.setHintTextColor(Ui.MUTED);
+        e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
     }
 
     // ---------------------------------------------------------------- navigation
@@ -356,9 +384,8 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(this, "Could not save results", Toast.LENGTH_LONG).show();
             return;
         }
-        Intent i = new Intent(this, ResultActivity.class);
-        i.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        startActivity(i);
+        DataShare.sendNow(this); // only does something if the user agreed to share
+        open(new Intent(this, ResultActivity.class));
         finish();
     }
 

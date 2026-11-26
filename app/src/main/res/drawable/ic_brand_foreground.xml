@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GutBrainScanner logo: a brain connected to the gut by a nerve. Same artwork for every theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group android:translateY="-40">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M512 270 C470 240 410 250 400 295 C360 300 345 350 372 378 C350 410 375 455 420 452 C440 478 490 478 512 455 C534 478 584 478 604 452 C649 455 674 410 652 378 C679 350 664 300 624 295 C614 250 554 240 512 270 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M512 280 V450 M455 302 C478 322 472 346 444 356 M420 398 C446 392 470 406 470 432 M569 302 C546 322 552 346 580 356 M604 398 C578 392 554 406 554 432" />
+    </group>
+    <path android:strokeColor="#C8F59A" android:strokeWidth="30" android:strokeLineCap="round"
+        android:pathData="M512 432 V560" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M512 560 H604 A35 35 0 0 1 604 630 H420 A35 35 0 0 0 420 700 H604 A35 35 0 0 1 604 770 H500" />
+</vector>

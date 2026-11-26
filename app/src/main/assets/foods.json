@@ -146,6 +146,9 @@
    "tags": [
     "fruit_veg",
     "fiber"
+   ],
+   "compounds": [
+    "polyphenols"
    ]
   },
   {
@@ -220,6 +223,9 @@
    "tags": [
     "fruit_veg",
     "fiber"
+   ],
+   "digm": [
+    "avocado"
    ]
   },
   {
@@ -249,6 +255,38 @@
    ]
   },
   {
+   "name": "Cranberries",
+   "aliases": [
+    "cranberry",
+    "cranberries",
+    "dried cranberries"
+   ],
+   "tags": [
+    "fruit_veg",
+    "fiber"
+   ],
+   "digm": [
+    "cranberries"
+   ],
+   "compounds": [
+    "polyphenols"
+   ]
+  },
+  {
+   "name": "Fruit",
+   "aliases": [
+    "fruit",
+    "fruits",
+    "fruit salad",
+    "fruit bowl",
+    "fruit cup"
+   ],
+   "tags": [
+    "fruit_veg",
+    "fiber"
+   ]
+  },
+  {
    "name": "Broccoli",
    "aliases": [
     "broccoli"
@@ -256,6 +294,9 @@
    "tags": [
     "fruit_veg",
     "fiber"
+   ],
+   "digm": [
+    "broccoli"
    ]
   },
   {
@@ -507,6 +548,20 @@
    ]
   },
   {
+   "name": "Vegetables",
+   "aliases": [
+    "vegetable",
+    "vegetables",
+    "veggies",
+    "stir fry vegetables",
+    "roasted vegetables"
+   ],
+   "tags": [
+    "fruit_veg",
+    "fiber"
+   ]
+  },
+  {
    "name": "Black beans",
    "aliases": [
     "black beans",
@@ -538,11 +593,15 @@
    "aliases": [
     "chickpeas",
     "garbanzo",
-    "garbanzo beans"
+    "garbanzo beans",
+    "falafel"
    ],
    "tags": [
     "legume_nut",
     "fiber"
+   ],
+   "digm": [
+    "chickpeas"
    ]
   },
   {
@@ -553,26 +612,43 @@
    "tags": [
     "legume_nut",
     "fiber"
+   ],
+   "digm": [
+    "chickpeas"
    ]
   },
   {
    "name": "Edamame",
    "aliases": [
     "edamame",
-    "soybeans"
+    "soybeans",
+    "soy beans"
    ],
    "tags": [
     "legume_nut",
     "fiber"
+   ],
+   "digm": [
+    "soybean"
+   ],
+   "compounds": [
+    "tryptophan"
    ]
   },
   {
    "name": "Tofu",
    "aliases": [
-    "tofu"
+    "tofu",
+    "soy milk"
    ],
    "tags": [
     "legume_nut"
+   ],
+   "digm": [
+    "soybean"
+   ],
+   "compounds": [
+    "tryptophan"
    ]
   },
   {
@@ -583,6 +659,9 @@
    "tags": [
     "legume_nut",
     "fermented"
+   ],
+   "digm": [
+    "soybean"
    ]
   },
   {
@@ -594,6 +673,9 @@
    "tags": [
     "legume_nut",
     "fiber"
+   ],
+   "compounds": [
+    "polyphenols"
    ]
   },
   {
@@ -604,6 +686,10 @@
    ],
    "tags": [
     "legume_nut"
+   ],
+   "compounds": [
+    "omega3",
+    "polyphenols"
    ]
   },
   {
@@ -618,6 +704,9 @@
    ],
    "tags": [
     "legume_nut"
+   ],
+   "compounds": [
+    "tryptophan"
    ]
   },
   {
@@ -640,6 +729,9 @@
    "tags": [
     "legume_nut",
     "fiber"
+   ],
+   "compounds": [
+    "omega3"
    ]
   },
   {
@@ -652,6 +744,9 @@
    "tags": [
     "legume_nut",
     "fiber"
+   ],
+   "compounds": [
+    "omega3"
    ]
   },
   {
@@ -663,6 +758,9 @@
    ],
    "tags": [
     "legume_nut"
+   ],
+   "compounds": [
+    "tryptophan"
    ]
   },
   {
@@ -765,6 +863,12 @@
    ],
    "tags": [
     "fermented"
+   ],
+   "digm": [
+    "fermented_dairy"
+   ],
+   "compounds": [
+    "tryptophan"
    ]
   },
   {
@@ -774,6 +878,12 @@
    ],
    "tags": [
     "fermented"
+   ],
+   "digm": [
+    "fermented_dairy"
+   ],
+   "compounds": [
+    "tryptophan"
    ]
   },
   {
@@ -805,6 +915,9 @@
    "tags": [
     "fermented",
     "legume_nut"
+   ],
+   "digm": [
+    "soybean"
    ]
   },
   {
@@ -852,6 +965,12 @@
    "tags": [
     "fermented",
     "sat_fat"
+   ],
+   "digm": [
+    "fermented_dairy"
+   ],
+   "compounds": [
+    "tryptophan"
    ]
   },
   {
@@ -863,7 +982,11 @@
     "tuna",
     "fish"
    ],
-   "tags": []
+   "tags": [],
+   "compounds": [
+    "omega3",
+    "tryptophan"
+   ]
   },
   {
    "name": "Chicken",
@@ -873,7 +996,10 @@
     "chicken breast",
     "turkey"
    ],
-   "tags": []
+   "tags": [],
+   "compounds": [
+    "tryptophan"
+   ]
   },
   {
    "name": "Eggs",
@@ -884,7 +1010,10 @@
     "omelet",
     "omelette"
    ],
-   "tags": []
+   "tags": [],
+   "compounds": [
+    "tryptophan"
+   ]
   },
   {
    "name": "Shrimp",
@@ -892,7 +1021,10 @@
     "shrimp",
     "seafood"
    ],
-   "tags": []
+   "tags": [],
+   "compounds": [
+    "tryptophan"
+   ]
   },
   {
    "name": "Steak",
@@ -906,6 +1038,9 @@
    ],
    "tags": [
     "sat_fat"
+   ],
+   "digm": [
+    "red_meat"
    ]
   },
   {
@@ -917,6 +1052,9 @@
     "processed",
     "sat_fat",
     "high_sodium"
+   ],
+   "digm": [
+    "processed_meat"
    ]
   },
   {
@@ -935,6 +1073,9 @@
     "processed",
     "sat_fat",
     "high_sodium"
+   ],
+   "digm": [
+    "processed_meat"
    ]
   },
   {
@@ -978,7 +1119,8 @@
    "aliases": [
     "white rice",
     "rice",
-    "fried rice"
+    "fried rice",
+    "bento"
    ],
    "tags": [
     "refined_grain"
@@ -990,7 +1132,19 @@
     "pasta",
     "spaghetti",
     "noodles",
-    "macaroni"
+    "macaroni",
+    "couscous"
+   ],
+   "tags": [
+    "refined_grain"
+   ]
+  },
+  {
+   "name": "Noodle soup",
+   "aliases": [
+    "pho",
+    "noodle soup",
+    "chicken noodle soup"
    ],
    "tags": [
     "refined_grain"
@@ -1067,6 +1221,19 @@
    ]
   },
   {
+   "name": "Fast food meal",
+   "aliases": [
+    "fast food",
+    "drive thru",
+    "value meal"
+   ],
+   "tags": [
+    "processed",
+    "sat_fat",
+    "fried"
+   ]
+  },
+  {
    "name": "Burger",
    "aliases": [
     "burger",
@@ -1077,6 +1244,9 @@
     "processed",
     "sat_fat",
     "refined_grain"
+   ],
+   "digm": [
+    "red_meat"
    ]
   },
   {
@@ -1225,6 +1395,9 @@
    ],
    "tags": [
     "fiber"
+   ],
+   "compounds": [
+    "polyphenols"
    ]
   },
   {
@@ -1252,7 +1425,12 @@
     "donuts",
     "doughnut",
     "pastry",
-    "muffin"
+    "pastries",
+    "pasteles",
+    "muffin",
+    "pie",
+    "icing",
+    "frosting"
    ],
    "tags": [
     "added_sugar",
@@ -1264,6 +1442,7 @@
    "name": "Ice cream",
    "aliases": [
     "ice cream",
+    "gelato",
     "milkshake",
     "frozen yogurt"
    ],
@@ -1286,6 +1465,7 @@
    "aliases": [
     "soda",
     "coke",
+    "cola",
     "pepsi",
     "sprite",
     "pop",
@@ -1363,9 +1543,18 @@
    "aliases": [
     "coffee",
     "black coffee",
-    "espresso"
+    "espresso",
+    "cappuccino",
+    "americano"
    ],
-   "tags": []
+   "tags": [],
+   "digm": [
+    "coffee"
+   ],
+   "compounds": [
+    "polyphenols",
+    "coffee_caffeine"
+   ]
   },
   {
    "name": "Sweetened coffee drink",
@@ -1379,16 +1568,42 @@
    "tags": [
     "added_sugar",
     "sat_fat"
+   ],
+   "digm": [
+    "coffee"
+   ],
+   "compounds": [
+    "polyphenols",
+    "coffee_caffeine"
    ]
   },
   {
    "name": "Tea",
    "aliases": [
     "tea",
-    "green tea",
-    "herbal tea"
+    "herbal tea",
+    "black tea"
    ],
-   "tags": []
+   "tags": [],
+   "compounds": [
+    "polyphenols",
+    "coffee_caffeine"
+   ]
+  },
+  {
+   "name": "Green tea",
+   "aliases": [
+    "green tea",
+    "matcha"
+   ],
+   "tags": [],
+   "digm": [
+    "green_tea"
+   ],
+   "compounds": [
+    "polyphenols",
+    "coffee_caffeine"
+   ]
   },
   {
    "name": "Smoothie",
@@ -1406,7 +1621,10 @@
     "milk",
     "chocolate milk"
    ],
-   "tags": []
+   "tags": [],
+   "compounds": [
+    "tryptophan"
+   ]
   },
   {
    "name": "Beer",
@@ -1426,12 +1644,16 @@
    ],
    "tags": [
     "alcohol"
+   ],
+   "compounds": [
+    "polyphenols"
    ]
   },
   {
    "name": "Liquor",
    "aliases": [
     "liquor",
+    "alcohol",
     "vodka",
     "whiskey",
     "tequila",
@@ -1543,5 +1765,70 @@
   "addedSugarSome": 5.0,
   "satFatHigh": 4.0,
   "sodiumHigh": 460.0
+ },
+ "digm": {
+  "fermented_dairy": {
+   "label": "Fermented dairy (yogurt, kefir, cheese)",
+   "good": true
+  },
+  "chickpeas": {
+   "label": "Chickpeas",
+   "good": true
+  },
+  "soybean": {
+   "label": "Soy (tofu, edamame, tempeh, miso)",
+   "good": true
+  },
+  "whole_grains": {
+   "label": "Whole grains",
+   "good": true
+  },
+  "fiber": {
+   "label": "High-fiber foods",
+   "good": true
+  },
+  "cranberries": {
+   "label": "Cranberries",
+   "good": true
+  },
+  "avocado": {
+   "label": "Avocado",
+   "good": true
+  },
+  "broccoli": {
+   "label": "Broccoli",
+   "good": true
+  },
+  "coffee": {
+   "label": "Coffee",
+   "good": true
+  },
+  "green_tea": {
+   "label": "Green tea",
+   "good": true
+  },
+  "red_meat": {
+   "label": "Red meat",
+   "good": false
+  },
+  "processed_meat": {
+   "label": "Processed meat",
+   "good": false
+  },
+  "refined_grains": {
+   "label": "Refined grains",
+   "good": false
+  },
+  "high_fat": {
+   "label": "High-fat foods",
+   "good": false
+  }
+ },
+ "digmFromTags": {
+  "whole_grain": "whole_grains",
+  "fiber": "fiber",
+  "refined_grain": "refined_grains",
+  "fried": "high_fat",
+  "sat_fat": "high_fat"
  }
 }
