@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gut-Brain Lens</title>
+  <meta name="description" content="Type your meal's ingredients and see how its compounds may affect your gut microbiome and, through the gut–brain axis, your neurological health — with peer-reviewed citations.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="21" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".55"/></svg>
+        <span>Gut-Brain Lens</span>
+      </div>
+      <span class="db-stats" id="dbStats"></span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>What does this meal do to your gut and your brain?</h1>
+      <p>List the ingredients in your meal. We break them into gut-active compounds, show how each one changes your microbiome, and trace how that may reach your brain. Every claim links to the peer-reviewed research behind it.</p>
+    </section>
+
+    <form id="form" class="panel">
+      <div class="col-meal">
+        <label for="meal" class="label">Ingredients</label>
+        <textarea id="meal" rows="5" placeholder="e.g. salmon, brown rice, broccoli, garlic, olive oil, glass of red wine"></textarea>
+        <div class="hint">Separate with commas or new lines. Quantities are optional.</div>
+        <div class="examples"><span class="muted">Try:</span><span id="examples"></span></div>
+      </div>
+      <div class="col-habits">
+        <div class="label">Habits <span class="muted">(optional, never leave this page)</span></div>
+        <div id="habits" class="habits"></div>
+      </div>
+      <div class="actions">
+        <div class="filters">
+          <span class="muted">Live PubMed search:</span>
+          <label><input type="checkbox" id="humanOnly" checked> Human studies only</label>
+          <label><input type="checkbox" id="recentOnly"> Last 5 years</label>
+        </div>
+        <button type="submit" class="btn">Analyze meal</button>
+      </div>
+    </form>
+
+    <div id="results" hidden></div>
+
+    <footer class="disclaimer">
+      <strong>Research-education tool, not medical advice.</strong> Gut–brain science is young. Many links are shown in animals or in observational human studies, and individual microbiomes respond differently. The evidence badges show how solid each step is. Talk to a clinician before making changes for a health condition, and never stop prescribed medication on the basis of this tool.
+      Live searches send only the search terms to the US National Library of Medicine (PubMed).
+    </footer>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
