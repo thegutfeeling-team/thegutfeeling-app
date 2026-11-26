@@ -77,9 +77,18 @@ public final class Accounts {
         return null;
     }
 
-    /** Creates an account and signs in. Returns an error message, or null if it worked. */
-    public static String create(Context c, String name, String password) {
+    /**
+     * Creates an account and signs in. Returns an error message, or null if it worked.
+     * @param birthday "yyyy-MM-dd" (saved only on this phone; used for Under-18 mode)
+     */
+    public static String create(Context c, String name, String password, String birthday) {
         name = name.trim();
+        if (birthday == null || birthday.isEmpty()) return "Please enter your birthday.";
+        int[] b = parseDate(birthday);
+        if (b == null) return "Please enter your birthday.";
+        int age = Underage.ageFrom(b[0], b[1] - 1, b[2]);
+        if (age < 0 || age > 120) return "Please check your birthday.";
+        if (age < Underage.MIN_AGE) return "Sorry, you need to be at least 13 to use GutBrainScanner.";
         if (name.length() < 2) return "Please enter a name (at least 2 characters).";
         if (password.length() < 6) return "Your password needs at least 6 characters.";
         if (find(c, name) != null) return "An account named \"" + name + "\" already exists on this phone.";
@@ -93,6 +102,7 @@ public final class Accounts {
             acc.put("salt", hex(salt));
             acc.put("hash", hash(password, salt));
             acc.put("created", System.currentTimeMillis());
+            acc.put("birthday", birthday);
             JSONArray a = list(c);
             a.put(acc);
             prefs(c).edit().putString(KEY_LIST, a.toString()).putString(KEY_CURRENT, acc.optString("id")).apply();
@@ -114,6 +124,24 @@ public final class Accounts {
             return null;
         } catch (Exception e) {
             return "Couldn't sign in: " + e.getMessage();
+        }
+    }
+
+    /** Age from the signed-in account's birthday, or null if there isn't one (older accounts). */
+    public static Integer age(Context c) {
+        JSONObject cur = current(c);
+        if (cur == null) return null;
+        int[] b = parseDate(cur.optString("birthday"));
+        return b == null ? null : Underage.ageFrom(b[0], b[1] - 1, b[2]);
+    }
+
+    static int[] parseDate(String s) {
+        try {
+            String[] p = s.split("-");
+            if (p.length != 3) return null;
+            return new int[]{Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2])};
+        } catch (Exception e) {
+            return null;
         }
     }
 

@@ -38,7 +38,10 @@ public class MyDataActivity extends BaseActivity {
         account.addView(row("Name", acc.optString("name")));
         account.addView(row("Password", "Saved only as a secure hash"));
         account.addView(row("Stored", "Only on this phone"));
-        account.addView(row("Research sharing", DataShare.isOn(this) ? "On (anonymous)" : "Off"));
+        if (acc.has("birthday")) account.addView(row("Birthday", acc.optString("birthday")));
+        account.addView(row("Under-18 mode", Underage.isOn(this) ? "On" : "Off"));
+        account.addView(row("Research sharing", Underage.isOn(this) ? "Not available (Under-18 mode)"
+                : DataShare.isOn(this) ? "On (anonymous)" : "Off"));
 
         // ---- Survey answers
         Survey survey;
@@ -95,6 +98,9 @@ public class MyDataActivity extends BaseActivity {
         // ---- What sharing would send
         page.addView(Ui.overline(this, "What anonymous sharing sends"));
         LinearLayout share = Ui.addCard(page);
+        if (Underage.isOn(this)) {
+            share.addView(Ui.text(this, "Nothing. Under-18 mode is on, so your data is never shared.", 14, false));
+        } else {
         share.addView(Ui.text(this, DataShare.isOn(this)
                 ? "Sharing is on. This is exactly what the research team receives, with no name or password:"
                 : "Sharing is off, so nothing is sent. If you turn it on, this is exactly what would be sent:", 14, false));
@@ -108,6 +114,7 @@ public class MyDataActivity extends BaseActivity {
             lp.setMargins(0, Ui.dp(this, 10), 0, 0);
             share.addView(json, lp);
         } catch (Exception ignored) {
+        }
         }
 
         // ---- Delete

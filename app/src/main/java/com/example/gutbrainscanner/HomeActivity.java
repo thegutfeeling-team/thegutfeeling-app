@@ -25,6 +25,13 @@ public class HomeActivity extends BaseActivity {
         setupPage("GutBrainScanner", TAB_HOME);
 
         Ui.title(page, greeting(), new SimpleDateFormat("EEEE, MMMM d", Locale.US).format(new Date()));
+        if (Underage.isOn(this)) {
+            android.widget.TextView badge = Ui.badge(this, "Under-18 mode", Ui.PRIMARY);
+            badge.setCompoundDrawables(Icons.get(this, "lock", Ui.PRIMARY, 14), null, null, null);
+            badge.setCompoundDrawablePadding(Ui.dp(this, 6));
+            badge.setOnClickListener(v -> SettingsActivity.showUnderageInfo(this));
+            page.addView(badge);
+        }
 
         scoreArea = new LinearLayout(this);
         scoreArea.setOrientation(LinearLayout.VERTICAL);

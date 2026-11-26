@@ -13,6 +13,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -75,6 +76,9 @@ public class MainActivity extends BaseActivity {
         }
 
         if (updateMode) answers.putAll(GutStore.getAnswers(this, survey));
+        // Fill in age from the birthday given at sign-up
+        Integer birthdayAge = Accounts.age(this);
+        if (!answers.containsKey("age") && birthdayAge != null) answers.put("age", (double) birthdayAge);
         for (int i = 0; i < survey.steps().length(); i++) {
             if (!updateMode || stepHasUpdatable(i)) visibleSteps.add(i);
         }
@@ -146,6 +150,8 @@ public class MainActivity extends BaseActivity {
 
     /** In update mode, permanent questions (birth, surgeries, location...) are hidden. */
     private boolean isShown(JSONObject q) {
+        // Under-18 mode: the substance-use question is not asked
+        if ("substances".equals(q.optString("id")) && Underage.isOn(this, answers)) return false;
         return !updateMode || q.optBoolean("updatable");
     }
 
@@ -179,23 +185,53 @@ public class MainActivity extends BaseActivity {
             box.addView(Ui.muted(this, q.optString("hint"), 13));
         }
 
-        switch (q.optString("type")) {
+        String type = q.optString("type");
+        String ui = q.optString("ui");
+        JSONArray options = q.optJSONArray("options");
+        int count = options == null ? 0 : options.length();
+        switch (type) {
             case "single":
-                box.addView(buildSingle(q));
+                // Long lists open a picker; short ones are tap chips
+                box.addView("select".equals(ui) || count > 7
+                        ? SurveyInputs.select(this, q, answers) : SurveyInputs.singleChips(this, q, answers));
                 break;
             case "multi":
-                buildMulti(q, box);
+                box.addView("sheet".equals(ui) || count > 12
+                        ? SurveyInputs.sheet(this, q, answers) : SurveyInputs.multiChips(this, q, answers));
                 break;
             case "number":
-                box.addView(buildNumber(q));
+                if ("wheel".equals(ui)) box.addView(SurveyInputs.ageWheel(this, q, answers));
+                else if ("numberChips".equals(ui)) box.addView(SurveyInputs.numberChips(this, q, answers));
+                else box.addView(buildNumber(q));
                 break;
             case "height":
-                box.addView(buildHeight(q));
+                box.addView(SurveyInputs.heightWheel(this, q, answers, heightText));
                 break;
             default:
-                box.addView(buildText(q));
+                if ("country".equals(ui)) {
+                    box.addView(SurveyInputs.country(this, q, answers, this::refreshRegion));
+                } else if ("region".equals(ui)) {
+                    regionBox = new LinearLayout(this);
+                    regionBox.setOrientation(LinearLayout.VERTICAL);
+                    regionQuestion = q;
+                    regionBox.addView(SurveyInputs.region(this, q, answers));
+                    box.addView(regionBox);
+                } else {
+                    box.addView(buildText(q));
+                }
         }
         return box;
+    }
+
+    // The state/region box changes when the country changes (state list for the U.S., text box elsewhere)
+    private LinearLayout regionBox;
+    private JSONObject regionQuestion;
+
+    private void refreshRegion() {
+        if (regionBox == null || regionQuestion == null) return;
+        answers.remove(regionQuestion.optString("id"));
+        regionBox.removeAllViews();
+        regionBox.addView(SurveyInputs.region(this, regionQuestion, answers));
     }
 
     private View buildSingle(JSONObject q) {
@@ -377,6 +413,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void finishSurvey() {
+        if (Underage.isOn(this, answers)) answers.remove("substances");
         Survey.Result result = survey.score(answers);
         try {
             GutStore.saveSurvey(this, result, answers, updateMode);

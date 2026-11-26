@@ -13,6 +13,24 @@ import org.json.JSONObject;
 /** Settings: account, research sharing, theme (also changes the home-screen icon), and about. */
 public class SettingsActivity extends BaseActivity {
 
+    /** Explains what Under-18 mode changes. Also used from Home. */
+    static void showUnderageInfo(android.app.Activity a) {
+        new android.app.AlertDialog.Builder(a)
+                .setTitle("Under-18 mode")
+                .setMessage("Under-18 mode turns on when your birthday or survey age is under 18.\n\n"
+                        + "In this mode:\n"
+                        + "  - Your data always stays on this phone and is never shared\n"
+                        + "  - The survey doesn't ask about substance use\n"
+                        + "  - Information about alcohol and smoking is written for teens\n\n"
+                        + "Everything else, like your score, food checks and the Gut-Brain tab, works the same.")
+                .setPositiveButton("Got it", null)
+                .show();
+    }
+
+    private void showUnderageInfo() {
+        showUnderageInfo(this);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -50,6 +68,20 @@ public class SettingsActivity extends BaseActivity {
         // ---- Research sharing
         page.addView(Ui.overline(this, "Research sharing"));
         LinearLayout share = Ui.addCard(page);
+        if (Underage.isOn(this)) {
+            LinearLayout t = new LinearLayout(this);
+            t.setOrientation(LinearLayout.HORIZONTAL);
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.addView(Ui.text(this, "Anonymous sharing", 16, true),
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            t.addView(Ui.pill(this, "Not available", Ui.MUTED));
+            share.addView(t);
+            share.addView(Ui.muted(this, "Under-18 mode is on, so your data always stays on this phone and is never "
+                    + "shared. Everything else in the app works the same.", 14));
+            TextView why = Ui.link(this, "About Under-18 mode", "chevron_right");
+            why.setOnClickListener(v -> showUnderageInfo());
+            share.addView(why);
+        } else {
         boolean on = DataShare.isOn(this);
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -73,6 +105,7 @@ public class SettingsActivity extends BaseActivity {
         TextView see = Ui.link(this, "See exactly what is sent", "chevron_right");
         see.setOnClickListener(v -> open(MyDataActivity.class));
         share.addView(see);
+        }
 
         // ---- Theme
         page.addView(Ui.overline(this, "Theme"));
@@ -124,5 +157,13 @@ public class SettingsActivity extends BaseActivity {
         TextView sources = Ui.link(this, "See all sources", "chevron_right");
         sources.setOnClickListener(v -> open(SourcesActivity.class));
         about.addView(sources);
+        TextView terms = Ui.link(this, "Terms of Use", "chevron_right");
+        terms.setOnClickListener(v -> open(new Intent(this, TermsActivity.class)
+                .putExtra(TermsActivity.EXTRA_DOC, TermsActivity.TERMS)));
+        about.addView(terms);
+        TextView privacy = Ui.link(this, "Privacy Policy", "chevron_right");
+        privacy.setOnClickListener(v -> open(new Intent(this, TermsActivity.class)
+                .putExtra(TermsActivity.EXTRA_DOC, TermsActivity.PRIVACY)));
+        about.addView(privacy);
     }
 }

@@ -46,10 +46,16 @@ public abstract class BaseActivity extends AppCompatActivity {
         themeVersionAtCreate = Themes.version;
         super.onCreate(savedInstanceState);
         // Every screen needs a signed-in account (except the sign-in screen itself)
-        if (!(this instanceof LoginActivity) && Accounts.current(this) == null) {
+        if (!(this instanceof LoginActivity) && !(this instanceof TermsActivity) && Accounts.current(this) == null) {
             Intent login = new Intent(this, LoginActivity.class);
             login.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(login);
+            finish();
+        } else if (!(this instanceof LoginActivity) && !(this instanceof TermsActivity) && !TermsActivity.hasAccepted(this)) {
+            // Signed in but hasn't agreed to the (current) terms yet
+            Intent terms = new Intent(this, TermsActivity.class).putExtra(TermsActivity.EXTRA_ACCEPT, true);
+            terms.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(terms);
             finish();
         }
         getWindow().getDecorView().setBackgroundColor(Ui.BG);

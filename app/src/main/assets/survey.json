@@ -141,7 +141,10 @@
               "points": 0
             }
           ],
-          "tip": "Gut bacteria tend to become less diverse with age, so habits like fiber and fermented foods matter even more over time."
+          "tip": "Gut bacteria tend to become less diverse with age, so habits like fiber and fermented foods matter even more over time.",
+          "ui": "wheel",
+          "min": 13,
+          "max": 100
         },
         {
           "id": "gender",
@@ -176,13 +179,15 @@
           "id": "country",
           "type": "text",
           "text": "Which country do you live in?",
-          "required": true
+          "required": true,
+          "ui": "country"
         },
         {
           "id": "region",
           "type": "text",
           "text": "State, province or region",
-          "required": false
+          "required": false,
+          "ui": "region"
         },
         {
           "id": "education",
@@ -214,7 +219,8 @@
             {
               "label": "Prefer not to say"
             }
-          ]
+          ],
+          "ui": "select"
         }
       ]
     },
@@ -535,7 +541,8 @@
               "label": "Other"
             }
           ],
-          "updatable": true
+          "updatable": true,
+          "ui": "sheet"
         },
         {
           "id": "medications",
@@ -606,7 +613,8 @@
               "label": "Other"
             }
           ],
-          "updatable": true
+          "updatable": true,
+          "ui": "sheet"
         },
         {
           "id": "surgeries",
@@ -647,7 +655,8 @@
             {
               "label": "Other"
             }
-          ]
+          ],
+          "ui": "sheet"
         },
         {
           "id": "therapies",
@@ -679,7 +688,8 @@
               "label": "Other"
             }
           ],
-          "updatable": true
+          "updatable": true,
+          "ui": "sheet"
         },
         {
           "id": "allergies",
@@ -883,7 +893,8 @@
               "label": "Other"
             }
           ],
-          "updatable": true
+          "updatable": true,
+          "ui": "select"
         },
         {
           "id": "breakfast",
@@ -912,7 +923,24 @@
           "text": "How many meals do you usually eat per day?",
           "unit": "meals",
           "required": true,
-          "updatable": true
+          "updatable": true,
+          "ui": "numberChips",
+          "values": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6+"
+          ]
         },
         {
           "id": "snacking",
@@ -962,7 +990,24 @@
             }
           ],
           "tip": "Fruits and vegetables carry the fiber your gut bacteria feed on. Try adding one more serving a day and aim for variety.",
-          "updatable": true
+          "updatable": true,
+          "ui": "numberChips",
+          "values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "labels": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5+"
+          ]
         },
         {
           "id": "fermented",

@@ -1,5 +1,7 @@
 package com.example.gutbrainscanner;
 
+import android.app.Activity;
+import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
@@ -9,23 +11,43 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
-/** First screen: sign in to an account on this phone, or create one. */
+/**
+ * First screen: sign in to an account on this phone, or create one (name, birthday, password).
+ * New accounts then go to the Terms, then the survey.
+ */
 public class LoginActivity extends BaseActivity {
 
     private boolean creating;
     private EditText nameField, passField, confirmField;
-    private TextView error, switchLink, subtitle;
+    private TextView error, switchLink, subtitle, birthdayValue;
     private Button submit;
-    private LinearLayout confirmBox;
+    private LinearLayout createOnly, confirmBox;
+    private String birthday; // yyyy-MM-dd
+
+    /** Where a signed-in user goes next: Terms (if not agreed yet), then the survey (if not taken), then Home. */
+    public static void routeIntoApp(Activity a) {
+        Intent i;
+        if (!TermsActivity.hasAccepted(a)) {
+            i = new Intent(a, TermsActivity.class).putExtra(TermsActivity.EXTRA_ACCEPT, true);
+        } else if (!GutStore.hasResult(a)) {
+            i = new Intent(a, MainActivity.class).putExtra(MainActivity.EXTRA_MODE, MainActivity.MODE_RETAKE);
+        } else {
+            i = new Intent(a, HomeActivity.class);
+        }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        a.startActivity(i);
+        a.finish();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Already signed in? Skip straight into the app.
         if (Accounts.current(this) != null) {
-            goIn();
+            routeIntoApp(this);
             return;
         }
         creating = Accounts.list(this).length() == 0;
@@ -50,6 +72,24 @@ public class LoginActivity extends BaseActivity {
 
         LinearLayout card = Ui.addCard(page);
         nameField = field(card, "Name", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+
+        // Birthday (create only)
+        createOnly = new LinearLayout(this);
+        createOnly.setOrientation(LinearLayout.VERTICAL);
+        createOnly.addView(label("Birthday"));
+        birthdayValue = Ui.text(this, "Select your birthday", 15, false);
+        birthdayValue.setTextColor(Ui.MUTED);
+        birthdayValue.setBackground(Ui.rounded(Ui.BG, 12, this));
+        int p = Ui.dp(this, 12);
+        birthdayValue.setPadding(p, p, p, p);
+        birthdayValue.setCompoundDrawables(null, null, Icons.get(this, "clock", Ui.MUTED, 18), null);
+        birthdayValue.setOnClickListener(v -> pickBirthday());
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bp.setMargins(0, 0, 0, Ui.dp(this, 8));
+        createOnly.addView(birthdayValue, bp);
+        card.addView(createOnly);
+
         passField = field(card, "Password", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         confirmBox = new LinearLayout(this);
         confirmBox.setOrientation(LinearLayout.VERTICAL);
@@ -71,7 +111,6 @@ public class LoginActivity extends BaseActivity {
         });
         page.addView(switchLink);
 
-        // Quick pick for accounts already on this phone
         List<String> names = Accounts.names(this);
         if (!names.isEmpty()) {
             page.addView(Ui.overline(this, "Accounts on this phone"));
@@ -90,29 +129,54 @@ public class LoginActivity extends BaseActivity {
             }
         }
 
-        TextView note = Ui.muted(this, "Your account and data are saved only on this phone. "
-                + "Anyone using this phone can see the account names, but can only open your data in the app with your password.", 13);
+        TextView note = Ui.muted(this, "Your account and data are saved only on this phone. Your birthday is used "
+                + "only to turn on Under-18 mode, which keeps your data private.", 13);
         note.setPadding(Ui.dp(this, 4), Ui.dp(this, 16), Ui.dp(this, 4), 0);
         page.addView(note);
 
         refresh(title);
     }
 
+    private void pickBirthday() {
+        Calendar cal = Calendar.getInstance();
+        int y = cal.get(Calendar.YEAR) - 16, m = 0, d = 1;
+        int[] cur = birthday == null ? null : Accounts.parseDate(birthday);
+        if (cur != null) {
+            y = cur[0];
+            m = cur[1] - 1;
+            d = cur[2];
+        }
+        DatePickerDialog dlg = new DatePickerDialog(this, (view, year, month, day) -> {
+            birthday = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day);
+            Calendar picked = Calendar.getInstance();
+            picked.set(year, month, day);
+            birthdayValue.setText(new java.text.SimpleDateFormat("MMMM d, yyyy", Locale.US).format(picked.getTime()));
+            birthdayValue.setTextColor(Ui.TEXT);
+        }, y, m, d);
+        dlg.getDatePicker().setMaxDate(System.currentTimeMillis());
+        dlg.show();
+    }
+
     private void refresh(TextView title) {
         title.setText(creating ? "Create your account" : "Welcome back");
         subtitle.setText(creating ? "Your survey, scores and food log will be saved under your name."
                 : "Sign in to see your gut health data.");
+        createOnly.setVisibility(creating ? View.VISIBLE : View.GONE);
         confirmBox.setVisibility(creating ? View.VISIBLE : View.GONE);
         submit.setText(creating ? "Create account" : "Sign in");
         switchLink.setText(creating ? "I already have an account" : "Create a new account");
         error.setVisibility(View.GONE);
     }
 
-    private EditText field(LinearLayout parent, String label, int inputType) {
-        TextView l = Ui.text(this, label, 13, true);
+    private TextView label(String text) {
+        TextView l = Ui.text(this, text, 13, true);
         l.setTextColor(Ui.MUTED);
         l.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 4));
-        parent.addView(l);
+        return l;
+    }
+
+    private EditText field(LinearLayout parent, String label, int inputType) {
+        parent.addView(label(label));
         EditText e = new EditText(this);
         e.setInputType(inputType);
         e.setTextColor(Ui.TEXT);
@@ -133,8 +197,9 @@ public class LoginActivity extends BaseActivity {
         String pass = passField.getText().toString();
         String err;
         if (creating) {
-            if (!pass.equals(confirmField.getText().toString())) err = "The passwords don't match.";
-            else err = Accounts.create(this, name, pass);
+            if (birthday == null) err = "Please select your birthday.";
+            else if (!pass.equals(confirmField.getText().toString())) err = "The passwords don't match.";
+            else err = Accounts.create(this, name, pass, birthday);
         } else {
             err = Accounts.signIn(this, name, pass);
         }
@@ -143,19 +208,9 @@ public class LoginActivity extends BaseActivity {
             error.setVisibility(View.VISIBLE);
             return;
         }
-        goIn();
+        routeIntoApp(this);
     }
 
-    /** Into the app: the survey if this account hasn't taken it yet, otherwise Home. */
-    private void goIn() {
-        Intent i = new Intent(this, GutStore.hasResult(this) ? HomeActivity.class : MainActivity.class);
-        if (!GutStore.hasResult(this)) i.putExtra(MainActivity.EXTRA_MODE, MainActivity.MODE_RETAKE);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(i);
-        finish();
-    }
-
-    // The sign-in screen is the start of the app: Back closes it
     @Override
     protected void onBackButton() {
         finish();

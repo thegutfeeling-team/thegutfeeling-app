@@ -16,6 +16,7 @@
   "early": "Early evidence: mostly animal or lab research"
  },
  "helpline": "If you're worried about alcohol or drug use, talk to a trusted adult or doctor. In the U.S. you can call the free, confidential SAMHSA National Helpline any time: 1-800-662-4357.",
+ "teenHelp": "If you or a friend are dealing with alcohol, vaping or drugs, talk to a parent, school counselor or doctor. In the U.S. you can also call or text the free, confidential SAMHSA National Helpline: 1-800-662-4357.",
  "compounds": {
   "fiber_scfa": {
    "name": "Fiber → short-chain fatty acids",
@@ -178,6 +179,7 @@
    "evidence": "moderate",
    "risk": "Alcohol can make the gut leaky and change gut bacteria. In people with alcohol dependence, a leaky gut went with more depression, anxiety and craving.",
    "good": "Little or no alcohol protects your gut barrier.",
+   "teen": "For teens, no alcohol is the healthiest choice: your brain is still developing, and it's illegal to drink under 21 in the U.S.",
    "sources": [
     "leclercq2014"
    ]
@@ -188,6 +190,7 @@
    "evidence": "moderate",
    "risk": "Smoking changes gut bacteria and adds body-wide inflammation. In a small study, quitting increased gut microbial diversity.",
    "good": "Not smoking helps keep your gut bacteria diverse.",
+   "teen": "Nicotine is especially addictive for teens. If you vape or smoke, a doctor, school counselor or trusted adult can help you quit.",
    "sources": [
     "antinozzi2022",
     "biedermann2013"

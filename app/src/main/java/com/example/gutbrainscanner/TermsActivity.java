@@ -12,11 +12,21 @@ import org.json.JSONObject;
 public class TermsActivity extends BaseActivity {
 
     public static final String EXTRA_DOC = "doc";
+    /** Opened right after creating an account (or signing in before agreeing): shows both documents + Agree/Decline. */
+    public static final String EXTRA_ACCEPT = "accept";
     public static final String TERMS = "terms";
     public static final String PRIVACY = "privacy";
 
     /** Saved per account when someone agrees, so we can ask again if the terms change. */
     public static final String KEY_ACCEPTED = "terms_version_accepted";
+
+    public static boolean hasAccepted(Context c) {
+        try {
+            return Integer.parseInt(GutStore.getValue(c, KEY_ACCEPTED, "0")) >= currentVersion(c);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
 
     public static int currentVersion(Context c) {
         try {
@@ -26,11 +36,79 @@ public class TermsActivity extends BaseActivity {
         }
     }
 
+    private boolean acceptMode;
+
+    /** Both documents, then "I agree" (continue to the survey) or "Decline". */
+    private void buildAcceptScreen() {
+        acceptMode = true;
+        JSONObject all;
+        try {
+            all = new JSONObject(Survey.readAsset(this, "terms.json"));
+        } catch (Exception e) {
+            setupPage("Terms");
+            page.addView(Ui.text(this, "Could not load terms.json: " + e.getMessage(), 15, false));
+            return;
+        }
+        setupPage("Terms and privacy");
+        Ui.title(page, "Before you start", "Please read our Terms of Use and Privacy Policy. Last updated "
+                + all.optString("updated") + ".");
+        if (Underage.isOn(this)) {
+            page.addView(Ui.hero(this, "Under-18 mode is on",
+                    "Because you're under 18, please read these with a parent or guardian. In Under-18 mode, "
+                            + "your data always stays on this phone and is never shared."));
+        }
+        for (String key : new String[]{TERMS, PRIVACY}) {
+            JSONObject doc = all.optJSONObject(key);
+            page.addView(Ui.overline(this, doc.optString("title")));
+            LinearLayout card = Ui.addCard(page);
+            card.addView(Ui.muted(this, doc.optString("intro"), 14));
+            JSONArray sections = doc.optJSONArray("sections");
+            for (int i = 0; i < sections.length(); i++) {
+                JSONObject s = sections.optJSONObject(i);
+                TextView h = Ui.text(this, s.optString("title"), 15, true);
+                h.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+                card.addView(h);
+                card.addView(Ui.text(this, s.optString("body"), 14, false));
+            }
+        }
+        android.widget.Button agree = Ui.primaryButton(this, "I agree");
+        agree.setOnClickListener(v -> {
+            GutStore.setValue(this, KEY_ACCEPTED, String.valueOf(currentVersion(this)));
+            LoginActivity.routeIntoApp(this);
+        });
+        page.addView(agree);
+        android.widget.Button decline = Ui.secondaryButton(this, "Decline");
+        decline.setOnClickListener(v -> decline());
+        page.addView(decline);
+        page.addView(Ui.muted(this, "You need to agree to use GutBrainScanner. If you decline, "
+                + "a new account is removed from this phone.", 13));
+    }
+
+    private void decline() {
+        // A brand-new account (no survey yet) is removed; an older one is just signed out
+        if (GutStore.hasResult(this)) Accounts.signOut(this);
+        else Accounts.deleteCurrent(this);
+        android.content.Intent i = new android.content.Intent(this, LoginActivity.class);
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(i);
+        finish();
+    }
+
+    @Override
+    protected void onBackButton() {
+        if (acceptMode) decline();
+        else super.onBackButton();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         String which = getIntent().getStringExtra(EXTRA_DOC);
         if (which == null) which = TERMS;
+        if (getIntent().getBooleanExtra(EXTRA_ACCEPT, false)) {
+            buildAcceptScreen();
+            return;
+        }
 
         JSONObject all;
         try {

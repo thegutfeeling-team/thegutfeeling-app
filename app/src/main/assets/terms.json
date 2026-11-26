@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "updated": "November 25, 2026",
-  "contact": "tempmail.org",
+  "contact": "",
   "terms": {
     "title": "Terms of Use",
     "intro": "Please read these terms before using GutBrainScanner. By creating an account, you agree to them.",
@@ -16,11 +16,11 @@
       },
       {
         "title": "3. Who can use the app",
-        "body": "You must be at least 13 years old to use GutBrainScanner. If you are under 18, please use the app with the knowledge of a parent or guardian. Sharing data with our research team requires a parent or guardian's permission if you are under 18, and is not available to anyone under 13."
+        "body": "You must be at least 13 years old to use GutBrainScanner, and you'll be asked for your birthday when you create an account. If your birthday or the age you give in the survey is under 18, the app runs in Under-18 mode: your data always stays on your phone and can't be shared, the survey doesn't ask about substance use, and information about alcohol and smoking is written for teens. If you are under 18, please use the app with the knowledge of a parent or guardian."
       },
       {
         "title": "4. Your account",
-        "body": "Your account is stored only on this phone. You are responsible for keeping your password private. Because accounts are not stored online, we cannot recover a forgotten password, and deleting the app deletes your accounts and data."
+        "body": "Your account, including your name and birthday, is stored only on this phone. You are responsible for keeping your password private. Because accounts are not stored online, we cannot recover a forgotten password, and deleting the app deletes your accounts and data."
       },
       {
         "title": "5. Information in the app",
@@ -46,7 +46,7 @@
     "sections": [
       {
         "title": "1. What the app saves",
-        "body": "Your name, a secure hash of your password (never the password itself), your survey answers, your gut health scores, your food log and your settings."
+        "body": "Your name, your birthday, a secure hash of your password (never the password itself), your survey answers, your gut health scores, your food log and your settings. Your birthday is used only to decide whether Under-18 mode is on and to fill in your age in the survey."
       },
       {
         "title": "2. Where it's saved",
@@ -54,11 +54,11 @@
       },
       {
         "title": "3. Optional anonymous research sharing",
-        "body": "After setup, the app asks whether you'd like to share your data anonymously with the GutBrainScanner research team. Sharing is completely optional, is off unless you turn it on, and the app works the same if you say no. If you agree, the app sends: your survey answers, gut health scores, food log ratings and research tags, and your age range (for example 13-17), along with a random ID that is not connected to your name. It never sends: your name, password, exact age, height, location, substance-use answers, photos, or anything you typed to describe a food. Shared data is stored in a private Google Sheet that only our team can access, and is used only for our Conrad Challenge research."
+        "body": "If you are 18 or older, after setup the app asks whether you'd like to share your data anonymously with the GutBrainScanner research team. Sharing is completely optional, is off unless you turn it on, and the app works the same if you say no. If you agree, the app sends: your survey answers, gut health scores, food log ratings and research tags, and your age range (for example 13-17), along with a random ID that is not connected to your name. It never sends: your name, password, exact age, height, location, substance-use answers, photos, or anything you typed to describe a food. Shared data is stored in a private Google Sheet that only our team can access, and is used only for our Conrad Challenge research."
       },
       {
         "title": "4. Users under 18",
-        "body": "If you are under 18, you can only turn on sharing after confirming that a parent or guardian said it's okay. Sharing is not available to anyone under 13."
+        "body": "If your birthday or survey age is under 18, Under-18 mode is on and sharing is not available at all. Nothing is ever sent from your phone, and the app won't ask you to share. If you turn 18, sharing becomes optional, just like for any adult user."
       },
       {
         "title": "5. Your choices",

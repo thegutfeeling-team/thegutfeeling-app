@@ -172,6 +172,7 @@ public class GutBrainActivity extends BaseActivity {
             c.addView(Ui.text(this, "Take the survey to see how your habits affect your gut-brain axis.", 15, false));
             return;
         }
+        boolean teen = Underage.isOn(this);
         for (GutBrain.HabitStatus h : gb.habits(result)) {
             LinearLayout c = Ui.addCard(page);
             LinearLayout top = new LinearLayout(this);
@@ -182,6 +183,12 @@ public class GutBrainActivity extends BaseActivity {
             top.addView(Ui.pill(this, h.risk ? "Worth working on" : "Doing well", h.risk ? Ui.BAD : Ui.GOOD));
             c.addView(top);
             c.addView(Ui.text(this, h.risk ? h.info.optString("risk") : h.info.optString("good"), 14, false));
+            if (teen && h.info.has("teen")) {
+                TextView tn = Ui.text(this, h.info.optString("teen"), 14, true);
+                tn.setTextColor(Ui.PRIMARY_DARK);
+                tn.setPadding(0, Ui.dp(this, 6), 0, 0);
+                c.addView(tn);
+            }
             if (h.risk) {
                 String lvl = h.info.optString("evidence");
                 c.addView(Ui.badge(this, gb.evidenceLabel(lvl), GutBrainViews.evidenceColor(lvl)));
@@ -192,6 +199,12 @@ public class GutBrainActivity extends BaseActivity {
             }
         }
 
+        if (teen) {
+            LinearLayout c = Ui.addCard(page);
+            c.addView(Ui.heading(this, "info", "Need to talk to someone?"));
+            c.addView(Ui.text(this, gb.data.optString("teenHelp"), 14, false));
+            return;
+        }
         List<JSONObject> subs = gb.substances(survey, answers);
         if (!subs.isEmpty()) {
             LinearLayout c = Ui.addCard(page);

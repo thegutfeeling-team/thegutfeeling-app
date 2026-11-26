@@ -50,8 +50,9 @@ public final class DataShare {
         return GutStore.getValue(c, CONSENT, null) != null;
     }
 
+    /** Sharing is never on in Under-18 mode, whatever was chosen before. */
     public static boolean isOn(Context c) {
-        return "yes".equals(GutStore.getValue(c, CONSENT, null));
+        return !Underage.isOn(c) && "yes".equals(GutStore.getValue(c, CONSENT, null));
     }
 
     public static void turnOff(Context c) {
@@ -72,7 +73,13 @@ public final class DataShare {
 
     /** Asks for permission. Under 18s must also confirm a parent or guardian agreed. */
     public static void askConsent(Activity a, Runnable after) {
-        boolean minor = isMinor(a);
+        // Under-18 mode: sharing isn't available, so don't ask (nothing else in the app changes)
+        if (Underage.isOn(a)) {
+            GutStore.setValue(a, CONSENT, "no");
+            if (after != null) after.run();
+            return;
+        }
+        boolean minor = false;
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         int p = Ui.dp(a, 22);
@@ -89,7 +96,7 @@ public final class DataShare {
         box.addView(Ui.bullet(a, "x", Ui.BAD, "Your name, password or exact age"));
         box.addView(Ui.bullet(a, "x", Ui.BAD, "Your location, height or substance-use answers"));
         TextView note = Ui.muted(a, "This is optional. The app works exactly the same if you say no, "
-                + "and you can change your mind anytime in Settings.", 13);
+                + "and you can change your mind anytime in Settings. See the Privacy Policy in Settings for details.", 13);
         note.setPadding(0, Ui.dp(a, 12), 0, 0);
         box.addView(note);
 
@@ -135,9 +142,13 @@ public final class DataShare {
     }
 
     private static boolean isMinor(Context c) {
+        return ageUnder(c, 18);
+    }
+
+    private static boolean ageUnder(Context c, int years) {
         try {
             Object age = GutStore.getAnswers(c, Survey.load(c)).get("age");
-            return age instanceof Double && (Double) age < 18;
+            return age instanceof Double && (Double) age < years;
         } catch (Exception e) {
             return false;
         }
