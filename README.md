@@ -57,4 +57,4 @@ New studies are found daily by our Google Sheet backend and only become "verifie
 - **On-device AI:** Google ML Kit for text recognition, image labeling and barcode scanning
 - **Data:** JSON files in `assets/` and SharedPreferences, stored per account
 - **Food database:** [Open Food Facts](https://world.openfoodfacts.org/), free and open
-- **Backend (optional, free):** Google Sheets plus Apps Script for
+- **Backend (optional, free):** Google Sheets plus Apps Script for.,
