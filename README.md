@@ -28,6 +28,15 @@
 
 <img src="https://raw.githubusercontent.com/thegutfeeling-team/.github/main/profile/divider.svg" width="100%" alt="">
 
+## Screenshots
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thegutfeeling-team/.github/main/profile/showcase-1.png" width="100%" alt="The GutFeeling app: Home with the gut health score, a food check for salmon and broccoli, and a Smart Swap from white bread to whole wheat bread.">
+  <img src="https://raw.githubusercontent.com/thegutfeeling-team/.github/main/profile/showcase-2.png" width="100%" alt="The GutFeeling app: the food-to-brain animation, My gut this week, and the theme picker in dark mode.">
+</p>
+
+<img src="https://raw.githubusercontent.com/thegutfeeling-team/.github/main/profile/divider.svg" width="100%" alt="">
+
 ## Features
 
 | Area | Features |
